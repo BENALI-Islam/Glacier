@@ -1,0 +1,31 @@
+.tools/
+.nuget/
+.dotnet-home/
+.vs/
+**/bin/
+**/obj/
+artifacts/
+TestResults/
+BenchmarkDotNet.Artifacts/
+spec-extracted.txt
+*.user
+*.suo
+.agents
+
+# Local design references and the browser-only design sandbox.
+# Keep these on disk; the native release does not redistribute them.
+/SF-Symbols-27.dmg
+/macOS 27 (Community).fig
+/macOS 27 (Community).zip
+/web/
+
+# Local diagnostics, signing material and machine configuration.
+*.log
+*.dmp
+*.pfx
+*.p12
+.env
+.env.*
+!.env.example
+.codex/
+.aws/

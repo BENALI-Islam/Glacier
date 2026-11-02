@@ -1,0 +1,533 @@
+<Window x:Class="Glacier.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Glacier.App" Title="Glacier">
+<Grid x:Name="Root" Background="Transparent" KeyDown="OnRootKeyDown">
+ <Grid.Resources>
+  <local:BooleanVisibilityConverter x:Key="BoolVisibility"/>
+  <local:IconPresentationState x:Key="IconSizing"/>
+  <DataTemplate x:Key="EntryIconTemplate"><Grid Width="32" Height="32">
+   <ContentControl Style="{StaticResource FolderIconStyle}" Visibility="{Binding IsDirectory, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}"/>
+   <Grid Visibility="{Binding IsDirectory, Converter={StaticResource BoolVisibility}, ConverterParameter=Invert, FallbackValue=Collapsed, TargetNullValue=Collapsed}" AutomationProperties.AccessibilityView="Raw">
+    <Path Data="M7,1 L21,1 L27,7 L27,29 Q27,31 25,31 L7,31 Q5,31 5,29 L5,3 Q5,1 7,1 Z" Fill="{ThemeResource ElevatedSurfaceBrush}" Stroke="{ThemeResource SeparatorBrush}" StrokeThickness="0.8"/>
+    <Path Data="M21,1 L21,7 L27,7" Stroke="{ThemeResource SeparatorBrush}" StrokeThickness="0.8"/>
+    <Border Width="18" Height="15" Margin="0,5,0,0" VerticalAlignment="Top" Background="{Binding FileIcon.Color}" CornerRadius="3"><FontIcon Glyph="{Binding FileIcon.Glyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="10" Foreground="White"/></Border>
+    <TextBlock Text="{Binding FileIcon.Label}" FontFamily="{StaticResource GlacierFont}" FontSize="6" FontWeight="Bold" Foreground="{ThemeResource PrimaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3"/>
+   </Grid>
+  </Grid></DataTemplate>
+  <Style x:Key="SidebarButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietButtonStyle}"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="MinHeight" Value="30"/><Setter Property="Padding" Value="10,4"/></Style>
+  <Style x:Key="FileListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource FileItemStyle}"/>
+ </Grid.Resources>
+ <Grid.RowDefinitions><RowDefinition x:Name="CaptionRow" Height="64"/><RowDefinition x:Name="CompactToolbarRow" Height="0"/><RowDefinition Height="32"/><RowDefinition Height="*"/><RowDefinition x:Name="FooterRow" Height="68"/></Grid.RowDefinitions>
+ <Grid.ColumnDefinitions><ColumnDefinition x:Name="SidebarColumn" Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+ <Border x:Name="WindowSurface" Grid.RowSpan="5" Grid.ColumnSpan="2" Background="{ThemeResource PageBrush}" CornerRadius="{StaticResource WindowCornerRadius}" BorderBrush="{ThemeResource GlassRimBrush}" BorderThickness="1" IsHitTestVisible="False"/>
+ <Button x:Name="SidebarDismiss" Grid.Row="1" Grid.RowSpan="4" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{ThemeResource OverlayBrush}" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Click="OnSidebarDismissClicked" AutomationProperties.Name="Close navigation" Canvas.ZIndex="40"/>
+ <Border x:Name="SidebarSurface" Grid.RowSpan="5" Margin="10,8,0,10" CornerRadius="20" BorderBrush="{ThemeResource GlassRimBrush}" BorderThickness="1" Background="{ThemeResource SidebarBrush}" Canvas.ZIndex="45" IsHitTestVisible="False"/>
+ <Grid x:Name="CaptionHost" Grid.ColumnSpan="2" Padding="22,0,14,0" Canvas.ZIndex="52">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="76"/><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions>
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+   <Button Content="&#x00D7;" Style="{StaticResource CaptionButtonStyle}" Foreground="#FF5F57" Click="OnCloseClicked" AutomationProperties.Name="Close window" ToolTipService.ToolTip="Close"/>
+   <Button Content="&#x2212;" Style="{StaticResource CaptionButtonStyle}" Foreground="#FEBC2E" Click="OnMinimizeClicked" AutomationProperties.Name="Minimize window" ToolTipService.ToolTip="Minimize"/>
+   <Button Content="+" Style="{StaticResource CaptionButtonStyle}" Foreground="#28C840" Click="OnMaximizeClicked" AutomationProperties.Name="Maximize or restore window" ToolTipService.ToolTip="Maximize or restore"/>
+  </StackPanel>
+  <Grid x:Name="TitleDragRegion" Grid.Column="1" Background="Transparent"></Grid>
+  <Button Style="{StaticResource IconButtonStyle}" Click="OnSidebarToggleClicked" AutomationProperties.Name="Toggle sidebar" ToolTipService.ToolTip="Toggle sidebar" AutomationProperties.AutomationId="SidebarToggle" x:Name="SidebarToggleButton" Grid.Column="2" ><Path Style="{StaticResource ToolbarPathStyle}" Data="M2,3 H18 V17 H2 Z M7,3 V17"/></Button>
+ </Grid>
+ <Border x:Name="ToolbarSurface" Grid.Column="1" Margin="12,8,12,8" CornerRadius="20" Canvas.ZIndex="53">
+  <Grid x:Name="ToolbarLayout" ColumnSpacing="10" RowSpacing="6" Padding="8,0">
+   <Grid.RowDefinitions><RowDefinition Height="44"/><RowDefinition x:Name="ToolbarToolsRow" Height="0"/></Grid.RowDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <Border x:Name="ToolbarGlass" Grid.ColumnSpan="4" Grid.RowSpan="2" Margin="-8,0" CornerRadius="20" Background="{ThemeResource ToolbarBrush}" BorderBrush="{ThemeResource GlassRimBrush}" BorderThickness="1" IsHitTestVisible="False"/>
+   <Border Style="{StaticResource GlassClusterStyle}" VerticalAlignment="Center"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Button Style="{StaticResource IconButtonStyle}" Click="OnBackClicked" AutomationProperties.Name="Back" ToolTipService.ToolTip="Back" x:Name="BackButton" IsEnabled="{Binding CanGoBack}" ><FontIcon Glyph="&#xE76B;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button><Button Style="{StaticResource IconButtonStyle}" Click="OnForwardClicked" AutomationProperties.Name="Forward" ToolTipService.ToolTip="Forward" x:Name="ForwardButton" IsEnabled="{Binding CanGoForward}" ><FontIcon Glyph="&#xE76C;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button><Button Style="{StaticResource IconButtonStyle}" Click="OnUpClicked" AutomationProperties.Name="Parent folder" ToolTipService.ToolTip="Parent folder" x:Name="UpButton" ><FontIcon Glyph="&#xE74A;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button></StackPanel></Border>
+   <Button x:Name="LocationTitleButton" Grid.Column="1" Style="{StaticResource QuietButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="2,0" Click="OnFocusAddressClicked" AutomationProperties.Name="Edit folder address" ToolTipService.ToolTip="{Binding CurrentPath}">
+    <StackPanel Spacing="2"><TextBlock Text="{Binding Title}" FontFamily="{StaticResource GlacierFont}" FontSize="15" FontWeight="SemiBold" Foreground="{ThemeResource PrimaryTextBrush}" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="ToolbarSummary" Style="{StaticResource MetadataTextStyle}" TextTrimming="CharacterEllipsis"/></StackPanel>
+   </Button>
+   <StackPanel x:Name="ToolbarCommands" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="4">
+    <Button x:Name="CopyPathButton" Style="{StaticResource IconButtonStyle}" Click="OnShareClicked" AutomationProperties.Name="Copy path" ToolTipService.ToolTip="Copy path" ><Path Style="{StaticResource ToolbarPathStyle}" Data="M10,13 V2 M6,6 L10,2 L14,6 M5,9 H3 V19 H17 V9 H15"/></Button>
+    <DropDownButton x:Name="TagsMenu" AutomationProperties.Name="Tags" ToolTipService.ToolTip="Tags" Style="{StaticResource GlassDropDownStyle}"><Path Style="{StaticResource ToolbarPathStyle}" Data="M2,2 H9 L19,12 L12,19 L2,9 Z M6,5 A1,1 0 1 1 6,7 A1,1 0 1 1 6,5"/><DropDownButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedRight"><MenuFlyoutItem Text="Red" Tag="Red|#FF5A52" Click="OnTagClicked"/><MenuFlyoutItem Text="Orange" Tag="Orange|#FFBD2E" Click="OnTagClicked"/><MenuFlyoutItem Text="Yellow" Tag="Yellow|#FFCC00" Click="OnTagClicked"/><MenuFlyoutItem Text="Purple" Tag="Purple|#BF5AF2" Click="OnTagClicked"/><MenuFlyoutItem Text="Green" Tag="Green|#66C452" Click="OnTagClicked"/><MenuFlyoutItem Text="Blue" Tag="Blue|#4AA7E8" Click="OnTagClicked"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="Clear tags" Click="OnClearTagsClicked"/></MenuFlyout></DropDownButton.Flyout></DropDownButton>
+    <StackPanel x:Name="QuickFileTools" Orientation="Horizontal" Spacing="2">
+     <Button Style="{StaticResource IconButtonStyle}" IsEnabled="{Binding HasSelection}" Click="OnCopyClicked" AutomationProperties.Name="Copy" ToolTipService.ToolTip="Copy (Ctrl+C)"><FontIcon Glyph="&#xE8C8;" FontFamily="{StaticResource SystemIconFont}" FontSize="15"/></Button>
+     <Button Style="{StaticResource IconButtonStyle}" IsEnabled="{Binding CanEditFolder}" Click="OnPasteClicked" AutomationProperties.Name="Paste" ToolTipService.ToolTip="Paste (Ctrl+V)"><FontIcon Glyph="&#xE77F;" FontFamily="{StaticResource SystemIconFont}" FontSize="15"/></Button>
+     <Button Style="{StaticResource IconButtonStyle}" IsEnabled="{Binding CanEditSelection}" Click="OnTrashClicked" AutomationProperties.Name="Move to Trash" ToolTipService.ToolTip="Move to Trash (Delete)"><FontIcon Glyph="&#xE74D;" FontFamily="{StaticResource SystemIconFont}" FontSize="15"/></Button>
+    </StackPanel>
+    <Button Style="{StaticResource IconButtonStyle}" Click="OnFileOperationsClicked" AutomationProperties.Name="File operations" AutomationProperties.AutomationId="FileOperationsButton" ToolTipService.ToolTip="File operations"><FontIcon Glyph="&#xE895;" FontFamily="{StaticResource SystemIconFont}" FontSize="15"/></Button>
+    <DropDownButton x:Name="ActionsMenu" AutomationProperties.AutomationId="ActionsMenu" AutomationProperties.Name="Actions" ToolTipService.ToolTip="Actions" Style="{StaticResource GlassDropDownStyle}"><FontIcon Glyph="&#xE712;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /><DropDownButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedRight"><MenuFlyoutItem Text="Open" Click="OnOpenClicked" AutomationProperties.AutomationId="ActionOpen" />
+<MenuFlyoutItem Text="Quick Look" IsEnabled="{Binding HasSingleSelection}" KeyboardAcceleratorTextOverride="Space" Click="OnQuickLookClicked" AutomationProperties.AutomationId="ActionQuickLook" />
+<MenuFlyoutItem Text="Get Info" IsEnabled="{Binding HasSingleSelection}" KeyboardAcceleratorTextOverride="Ctrl+I" Click="OnGetInfoClicked" AutomationProperties.AutomationId="ActionGetInfo" />
+<MenuFlyoutItem Text="Copy path" Click="OnShareClicked" />
+<MenuFlyoutSubItem Text="Tags">
+ <MenuFlyoutItem Text="Red" Tag="Red|#FF5A52" Click="OnTagClicked"/>
+ <MenuFlyoutItem Text="Orange" Tag="Orange|#FFBD2E" Click="OnTagClicked"/>
+ <MenuFlyoutItem Text="Yellow" Tag="Yellow|#FFCC00" Click="OnTagClicked"/>
+ <MenuFlyoutItem Text="Green" Tag="Green|#66C452" Click="OnTagClicked"/>
+ <MenuFlyoutItem Text="Blue" Tag="Blue|#4AA7E8" Click="OnTagClicked"/>
+ <MenuFlyoutItem Text="Purple" Tag="Purple|#BF5AF2" Click="OnTagClicked"/>
+ <MenuFlyoutSeparator/><MenuFlyoutItem Text="Clear tags" Click="OnClearTagsClicked"/>
+</MenuFlyoutSubItem>
+<MenuFlyoutSeparator />
+<MenuFlyoutItem Text="New tab" KeyboardAcceleratorTextOverride="Ctrl+T" Click="OnNewTabClicked" />
+<MenuFlyoutItem Text="New folder" IsEnabled="{Binding CanEditFolder}" KeyboardAcceleratorTextOverride="Ctrl+Shift+N" Click="OnNewFolderClicked" AutomationProperties.AutomationId="ActionNewFolder" />
+<MenuFlyoutItem Text="Rename" IsEnabled="{Binding CanRenameSelection}" KeyboardAcceleratorTextOverride="F2" Click="OnRenameClicked" AutomationProperties.AutomationId="ActionRename" />
+<MenuFlyoutItem Text="Copy" IsEnabled="{Binding HasSelection}" KeyboardAcceleratorTextOverride="Ctrl+C" Click="OnCopyClicked" AutomationProperties.AutomationId="ActionCopy" />
+<MenuFlyoutItem Text="Cut" IsEnabled="{Binding CanEditSelection}" KeyboardAcceleratorTextOverride="Ctrl+X" Click="OnCutClicked" AutomationProperties.AutomationId="ActionCut" />
+<MenuFlyoutItem Text="Paste" IsEnabled="{Binding CanEditFolder}" KeyboardAcceleratorTextOverride="Ctrl+V" Click="OnPasteClicked" AutomationProperties.AutomationId="ActionPaste" />
+<MenuFlyoutItem Text="Duplicate" IsEnabled="{Binding CanEditSelection}" KeyboardAcceleratorTextOverride="Ctrl+D" Click="OnDuplicateClicked" AutomationProperties.AutomationId="ActionDuplicate" />
+<MenuFlyoutItem Text="Move to…" IsEnabled="{Binding CanEditSelection}" Click="OnMoveToClicked" />
+<MenuFlyoutItem Text="Copy to…" IsEnabled="{Binding CanEditSelection}" Click="OnCopyToClicked" />
+<MenuFlyoutItem Text="Move to Trash" IsEnabled="{Binding CanEditSelection}" KeyboardAcceleratorTextOverride="Delete" Click="OnTrashClicked" AutomationProperties.AutomationId="ActionTrash" />
+<MenuFlyoutItem Text="Undo" IsEnabled="{Binding CanEditFolder}" KeyboardAcceleratorTextOverride="Ctrl+Z" Click="OnUndoClicked" AutomationProperties.AutomationId="ActionUndo" />
+<MenuFlyoutSeparator />
+<MenuFlyoutItem Text="Refresh" Click="OnRefreshClicked" AutomationProperties.AutomationId="ActionRefresh" />
+<MenuFlyoutItem Text="Settings" Click="OnSettingsClicked" AutomationProperties.AutomationId="ActionSettings" /></MenuFlyout></DropDownButton.Flyout></DropDownButton>
+    <DropDownButton x:Name="AppearanceMenu" AutomationProperties.AutomationId="AppearanceMenu" AutomationProperties.Name="Appearance" ToolTipService.ToolTip="Appearance" Style="{StaticResource GlassDropDownStyle}"><FontIcon Glyph="&#xE706;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /><DropDownButton.Flyout><MenuFlyout Placement="BottomEdgeAlignedRight">
+     <MenuFlyoutItem Text="Light" Tag="Light" Click="OnThemeClicked" AutomationProperties.AutomationId="ThemeLight"/><MenuFlyoutItem Text="Dark" Tag="Dark" Click="OnThemeClicked" AutomationProperties.AutomationId="ThemeDark"/><MenuFlyoutItem Text="System" Tag="System" Click="OnThemeClicked" AutomationProperties.AutomationId="ThemeSystem"/><MenuFlyoutSeparator/><MenuFlyoutItem Text="Glass and motion" Click="OnAppearanceClicked" AutomationProperties.AutomationId="GlassAppearance"/>
+    </MenuFlyout></DropDownButton.Flyout></DropDownButton>
+   </StackPanel>
+   <Grid x:Name="BrowserTools" Grid.Column="3" ColumnSpacing="10" VerticalAlignment="Center">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="0"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border x:Name="ViewButtonsSurface" Style="{StaticResource GlassClusterStyle}"><StackPanel x:Name="ViewButtonsHost" Orientation="Horizontal" Spacing="2"><Button Style="{StaticResource IconButtonStyle}" Click="OnIconViewClicked" AutomationProperties.Name="Icon view" ToolTipService.ToolTip="Icon view" AutomationProperties.AutomationId="ViewIcons" x:Name="ViewIconsButton" ><Path Style="{StaticResource ToolbarPathStyle}" Data="M2,2 H8 V8 H2 Z M12,2 H18 V8 H12 Z M2,12 H8 V18 H2 Z M12,12 H18 V18 H12 Z"/></Button><Button Style="{StaticResource IconButtonStyle}" Click="OnListViewClicked" AutomationProperties.Name="List view" ToolTipService.ToolTip="List view" AutomationProperties.AutomationId="ViewList" x:Name="ViewListButton" ><Path Style="{StaticResource ToolbarPathStyle}" Data="M7,3 H18 M7,10 H18 M7,17 H18 M2,3 H3 M2,10 H3 M2,17 H3"/></Button><Button Style="{StaticResource IconButtonStyle}" Click="OnColumnViewClicked" AutomationProperties.Name="Column view" ToolTipService.ToolTip="Column view" AutomationProperties.AutomationId="ViewColumns" x:Name="ViewColumnsButton" ><Path Style="{StaticResource ToolbarPathStyle}" Data="M2,3 H18 V17 H2 Z M7,3 V17 M13,3 V17"/></Button><Button Style="{StaticResource IconButtonStyle}" Click="OnGalleryViewClicked" AutomationProperties.Name="Gallery view" ToolTipService.ToolTip="Gallery view" AutomationProperties.AutomationId="ViewGallery" x:Name="ViewGalleryButton" ><Path Style="{StaticResource ToolbarPathStyle}" Data="M2,3 H18 V15 H2 Z M4,13 L8,8 L12,12 L15,9 L17,13 M6,19 H14"/></Button></StackPanel></Border>
+    <Grid x:Name="SearchArea" Grid.Column="1" HorizontalAlignment="Stretch"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="40"/></Grid.ColumnDefinitions><Border Grid.ColumnSpan="2" Background="{ThemeResource SearchBrush}" CornerRadius="18" BorderBrush="{ThemeResource SoftSeparatorBrush}" BorderThickness="1" IsHitTestVisible="False"/><TextBox x:Name="SearchBox" AutomationProperties.AutomationId="SearchBox" AutomationProperties.Name="Search this folder" TextAlignment="Center" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center" PlaceholderText="Search" KeyDown="OnSearchKeyDown" Style="{StaticResource FormTextBoxStyle}" MinWidth="0" Background="Transparent" BorderThickness="0" Padding="12,7"/><Button Style="{StaticResource IconButtonStyle}" Click="OnSearchSubmitClicked" AutomationProperties.Name="Search" ToolTipService.ToolTip="Search" AutomationProperties.AutomationId="SearchSubmitButton" Grid.Column="1" ><FontIcon Glyph="&#xE721;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button></Grid>
+   </Grid>
+  </Grid>
+ </Border>
+         <ScrollViewer x:Name="SidebarScroller" Grid.Row="2" Grid.RowSpan="2" Margin="18,8,8,16" Canvas.ZIndex="51" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Padding="0,4,0,16" Spacing="2">
+                <TextBlock Text="Favorites" Style="{StaticResource SidebarGroupTextStyle}" Margin="8,4,0,4" />
+                <Button Style="{StaticResource SidebarButtonStyle}" AutomationProperties.Name="Home" AutomationProperties.AutomationId="SidebarHome" Tag="Home" Click="OnKnownFolderClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE80F;" Style="{StaticResource SidebarIconStyle}" /><TextBlock Text="Home" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" AutomationProperties.AutomationId="SidebarDesktop" Tag="Desktop" Click="OnKnownFolderClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE7F4;" Style="{StaticResource SidebarIconStyle}" /><TextBlock Text="Desktop" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" AutomationProperties.AutomationId="SidebarDocuments" Tag="Documents" Click="OnKnownFolderClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE8A5;" Style="{StaticResource SidebarIconStyle}" /><TextBlock Text="Documents" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" AutomationProperties.AutomationId="SidebarDownloads" Tag="Downloads" Click="OnKnownFolderClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xE896;" Style="{StaticResource SidebarIconStyle}" /><TextBlock Text="Downloads" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" AutomationProperties.AutomationId="SidebarPictures" Tag="Pictures" Click="OnKnownFolderClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><FontIcon Glyph="&#xEB9F;" Style="{StaticResource SidebarIconStyle}" /><TextBlock Text="Pictures" VerticalAlignment="Center" /></StackPanel>
+                </Button>
+
+                <TextBlock Text="Locations" Style="{StaticResource SidebarGroupTextStyle}" Margin="8,13,0,4" />
+                <ListView x:Name="LocationsList"
+                          ItemsSource="{Binding Locations}"
+                          SelectionMode="Single"
+                          IsItemClickEnabled="True" ItemClick="OnLocationItemClick"
+                          Background="Transparent"
+                          BorderThickness="0">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="MinHeight" Value="38" />
+                            <Setter Property="Padding" Value="10,4" />
+                            <Setter Property="CornerRadius" Value="6" />
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnSpacing="7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <FontIcon Glyph="{Binding Glyph}" Style="{StaticResource SidebarIconStyle}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource GlacierFont}" FontSize="13" Foreground="{ThemeResource PrimaryTextBrush}" />
+                                    <TextBlock Text="{Binding Detail}" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource TertiaryTextBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <Button Style="{StaticResource SidebarButtonStyle}"
+                        x:Name="StorageSidebarButton" Click="OnStorageClicked"
+                        Margin="0,5,0,0"
+                        AutomationProperties.AutomationId="StorageStatsButton"
+                        AutomationProperties.Name="Storage Stats">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                        <FontIcon Glyph="&#xEDA2;" Style="{StaticResource SidebarIconStyle}" />
+                        <TextBlock Text="Storage Stats" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <TextBlock Text="Tags" Style="{StaticResource SidebarGroupTextStyle}" Margin="8,13,0,4" />
+                <Button Style="{StaticResource SidebarButtonStyle}" Tag="Red" Click="OnSidebarTagClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><Grid Width="24"><Ellipse Width="9" Height="9" Fill="#FF5A52" /></Grid><TextBlock Text="Red" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" Tag="Orange" Click="OnSidebarTagClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><Grid Width="24"><Ellipse Width="9" Height="9" Fill="#FFBD2E" /></Grid><TextBlock Text="Orange" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" Tag="Yellow" Click="OnSidebarTagClicked"><StackPanel Orientation="Horizontal" Spacing="7"><Grid Width="24"><Ellipse Width="9" Height="9" Fill="#FFCC00"/></Grid><TextBlock Text="Yellow"/></StackPanel></Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" Tag="Green" Click="OnSidebarTagClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><Grid Width="24"><Ellipse Width="9" Height="9" Fill="#66C452" /></Grid><TextBlock Text="Green" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" Tag="Blue" Click="OnSidebarTagClicked">
+                    <StackPanel Orientation="Horizontal" Spacing="7"><Grid Width="24"><Ellipse Width="9" Height="9" Fill="#4AA7E8" /></Grid><TextBlock Text="Blue" /></StackPanel>
+                </Button>
+                <Button Style="{StaticResource SidebarButtonStyle}" Tag="Purple" Click="OnSidebarTagClicked"><StackPanel Orientation="Horizontal" Spacing="7"><Grid Width="24"><Ellipse Width="9" Height="9" Fill="#BF5AF2"/></Grid><TextBlock Text="Purple"/></StackPanel></Button>
+            </StackPanel>
+        </ScrollViewer>
+
+
+ <MenuBar Grid.Row="2" Grid.Column="1" Margin="12,0" Padding="0" AutomationProperties.AutomationId="ExplorerMenuBar">
+  <MenuBarItem Title="File">
+   <MenuFlyoutItem Text="New tab" KeyboardAcceleratorTextOverride="Ctrl+T" Click="OnNewTabClicked"/>
+   <MenuFlyoutItem Text="New folder" KeyboardAcceleratorTextOverride="Ctrl+Shift+N" IsEnabled="{Binding CanEditFolder}" Click="OnNewFolderClicked"/>
+   <MenuFlyoutSeparator/>
+   <MenuFlyoutItem Text="Open" KeyboardAcceleratorTextOverride="Enter" IsEnabled="{Binding HasSelection}" Click="OnOpenClicked"/>
+   <MenuFlyoutItem Text="Open in new tab" IsEnabled="{Binding CanOpenInNewTab}" Click="OnOpenInNewTabClicked"/>
+   <MenuFlyoutItem Text="Quick Look" KeyboardAcceleratorTextOverride="Space" IsEnabled="{Binding HasSelection}" Click="OnQuickLookClicked"/>
+   <MenuFlyoutItem Text="Get Info" KeyboardAcceleratorTextOverride="Ctrl+I" IsEnabled="{Binding HasSingleSelection}" Click="OnGetInfoClicked"/>
+   <MenuFlyoutSeparator/>
+   <MenuFlyoutItem Text="Rename" KeyboardAcceleratorTextOverride="F2" IsEnabled="{Binding CanRenameSelection}" Click="OnRenameClicked"/>
+   <MenuFlyoutItem Text="Move to Trash" KeyboardAcceleratorTextOverride="Delete" IsEnabled="{Binding CanEditSelection}" Click="OnTrashClicked"/>
+   <MenuFlyoutItem Text="Close tab" KeyboardAcceleratorTextOverride="Ctrl+W" Click="OnCloseCurrentTabClicked"/>
+  </MenuBarItem>
+  <MenuBarItem Title="Edit">
+   <MenuFlyoutItem Text="Undo" KeyboardAcceleratorTextOverride="Ctrl+Z" IsEnabled="{Binding CanEditFolder}" Click="OnUndoClicked"/>
+   <MenuFlyoutSeparator/>
+   <MenuFlyoutItem Text="Cut" KeyboardAcceleratorTextOverride="Ctrl+X" IsEnabled="{Binding HasSelection}" Click="OnCutClicked"/>
+   <MenuFlyoutItem Text="Copy" KeyboardAcceleratorTextOverride="Ctrl+C" IsEnabled="{Binding HasSelection}" Click="OnCopyClicked"/>
+   <MenuFlyoutItem Text="Paste" KeyboardAcceleratorTextOverride="Ctrl+V" IsEnabled="{Binding CanEditFolder}" Click="OnPasteClicked"/>
+   <MenuFlyoutItem Text="Duplicate" KeyboardAcceleratorTextOverride="Ctrl+D" IsEnabled="{Binding CanEditSelection}" Click="OnDuplicateClicked"/>
+   <MenuFlyoutSeparator/>
+   <MenuFlyoutItem Text="Move to…" IsEnabled="{Binding CanEditSelection}" Click="OnMoveToClicked"/>
+   <MenuFlyoutItem Text="Copy to…" IsEnabled="{Binding CanEditSelection}" Click="OnCopyToClicked"/>
+   <MenuFlyoutItem Text="Select all" KeyboardAcceleratorTextOverride="Ctrl+A" IsEnabled="{Binding CanTransferFiles}" Click="OnSelectAllClicked"/>
+  </MenuBarItem>
+  <MenuBarItem Title="View">
+   <MenuFlyoutItem Text="Icons" KeyboardAcceleratorTextOverride="Ctrl+1" Click="OnIconViewClicked"/>
+   <MenuFlyoutItem Text="List" KeyboardAcceleratorTextOverride="Ctrl+2" Click="OnListViewClicked"/>
+   <MenuFlyoutItem Text="Columns" KeyboardAcceleratorTextOverride="Ctrl+3" Click="OnColumnViewClicked"/>
+   <MenuFlyoutItem Text="Gallery" KeyboardAcceleratorTextOverride="Ctrl+4" Click="OnGalleryViewClicked"/>
+   <MenuFlyoutSeparator/>
+   <MenuFlyoutItem Text="Toggle sidebar" Click="OnSidebarToggleClicked"/>
+   <MenuFlyoutItem Text="Refresh" KeyboardAcceleratorTextOverride="F5" Click="OnRefreshClicked"/>
+   <MenuFlyoutItem Text="File operations" Click="OnFileOperationsClicked"/>
+  </MenuBarItem>
+  <MenuBarItem Title="Go">
+   <MenuFlyoutItem Text="Back" KeyboardAcceleratorTextOverride="Alt+Left" IsEnabled="{Binding CanGoBack}" Click="OnBackClicked"/>
+   <MenuFlyoutItem Text="Forward" KeyboardAcceleratorTextOverride="Alt+Right" IsEnabled="{Binding CanGoForward}" Click="OnForwardClicked"/>
+   <MenuFlyoutItem Text="Parent folder" KeyboardAcceleratorTextOverride="Alt+Up" IsEnabled="{Binding CanTransferFiles}" Click="OnUpClicked"/>
+   <MenuFlyoutSeparator/>
+   <MenuFlyoutItem Text="Home" Tag="Home" Click="OnKnownFolderClicked"/>
+   <MenuFlyoutItem Text="Desktop" Tag="Desktop" Click="OnKnownFolderClicked"/>
+   <MenuFlyoutItem Text="Downloads" Tag="Downloads" Click="OnKnownFolderClicked"/>
+   <MenuFlyoutItem Text="Storage" Click="OnStorageClicked"/>
+  </MenuBarItem>
+ </MenuBar>
+ <Grid x:Name="ContentSurface" Grid.Row="3" Grid.Column="1" Margin="16,0,16,0" Background="{ThemeResource ContentBrush}" CornerRadius="20,20,0,0">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+              <TabView x:Name="BrowserTabs"
+                     Grid.Row="0" AutomationProperties.AutomationId="BrowserTabs" TabWidthMode="SizeToContent" MinHeight="36"
+                     TabItemsSource="{Binding Tabs}"
+                     SelectedItem="{Binding CurrentTab, Mode=OneWay}"
+                     AddTabButtonClick="OnAddTabButtonClick"
+                     TabCloseRequested="OnTabCloseRequested"
+                     SelectionChanged="OnTabSelectionChanged"
+                     CanDragTabs="True"
+                     CanReorderTabs="True"
+                     IsAddTabButtonVisible="True">
+                <TabView.TabItemTemplate>
+                    <DataTemplate>
+                        <TabViewItem Header="{Binding Title}" IsClosable="True">
+                            <TabViewItem.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" FontFamily="{StaticResource GlacierFont}" FontSize="12" MaxWidth="170" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </TabViewItem.HeaderTemplate>
+                        </TabViewItem>
+                    </DataTemplate>
+                </TabView.TabItemTemplate>
+            </TabView>
+
+
+  <Grid x:Name="BrowserHeader" Grid.Row="1" Padding="14,4" ColumnSpacing="8" BorderBrush="{ThemeResource SoftSeparatorBrush}" BorderThickness="0,0,0,1">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions><TextBox x:Name="AddressBox" AutomationProperties.AutomationId="AddressBox" AutomationProperties.Name="Address" Text="{Binding CurrentPath, Mode=OneWay}" KeyDown="OnAddressKeyDown" Background="Transparent" BorderThickness="0" Padding="8,6" MinWidth="0" MinHeight="32" VerticalAlignment="Center" FontSize="12" ToolTipService.ToolTip="{Binding CurrentPath}"/><Button Style="{StaticResource IconButtonStyle}" Click="OnAddressGoClicked" AutomationProperties.Name="Go to folder" ToolTipService.ToolTip="Go to folder" AutomationProperties.AutomationId="AddressGoButton" Grid.Column="1" Width="28" ><FontIcon Glyph="&#xE72A;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button></Grid>
+   <Border Grid.Column="1" Style="{StaticResource GlassClusterStyle}" Padding="0" VerticalAlignment="Center"> <Button Style="{StaticResource IconButtonStyle}" Click="OnNewFolderClicked" AutomationProperties.Name="New folder" ToolTipService.ToolTip="New folder" AutomationProperties.AutomationId="NewFolderButton" x:Name="NewFolderButton" ><FontIcon Glyph="&#xE8F4;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button></Border>
+  </Grid>
+  <InfoBar x:Name="InlineFeedback" Grid.Row="2" IsOpen="False" IsClosable="True" Margin="20,0,20,12"/>
+  <Grid x:Name="ListViewHost" Grid.Row="3">
+  <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+  <Grid x:Name="FileHeader" Padding="16,0" ColumnSpacing="12" SizeChanged="OnFileRowSizeChanged" Background="{ThemeResource ElevatedSurfaceBrush}">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/><ColumnDefinition Width="160"/><ColumnDefinition Width="88"/><ColumnDefinition Width="112"/></Grid.ColumnDefinitions>
+    <TextBlock Grid.Column="1" Text="Name" Style="{StaticResource LabelTextStyle}" VerticalAlignment="Center"/>
+    <TextBlock Grid.Column="2" Text="Modified" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center"/>
+    <TextBlock Grid.Column="3" Text="Size" Style="{StaticResource MetadataTextStyle}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+    <TextBlock Grid.Column="4" Text="Kind" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center"/>
+  </Grid>
+  <ListView x:Name="FileListView" Grid.Row="1" AutomationProperties.AutomationId="FileListView" ItemsSource="{Binding Entries}" SelectionMode="Extended" SelectionChanged="OnFileSelectionChanged" ItemContainerStyle="{StaticResource FileItemStyle}" ScrollViewer.HorizontalScrollMode="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+    <ListView.ItemTemplate><DataTemplate>
+      <Grid MinHeight="36" Padding="12,3" ColumnSpacing="12" SizeChanged="OnFileRowSizeChanged" Background="Transparent" CanDrag="True" DragStarting="OnFileDragStarting" DropCompleted="OnFileDragCompleted">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/><ColumnDefinition Width="160"/><ColumnDefinition Width="88"/><ColumnDefinition Width="112"/></Grid.ColumnDefinitions>
+        <ContentControl Content="{Binding}" ContentTemplate="{StaticResource EntryIconTemplate}" IsTabStop="False" />
+        <Grid Grid.Column="1"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTipService.ToolTip="{Binding Name}"/>
+          <TextBlock Grid.Column="1" Text="{Binding TagsText}" Margin="8,0,0,0" Foreground="{ThemeResource AccentBrush}" VerticalAlignment="Center"/>
+        </Grid>
+        <TextBlock Grid.Column="2" Text="{Binding ModifiedText}" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="3" Text="{Binding SizeText}" Style="{StaticResource MetadataTextStyle}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Grid.Column="4" Text="{Binding KindText}" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </Grid>
+    </DataTemplate></ListView.ItemTemplate>
+  </ListView>
+</Grid> <GridView x:Name="IconGridView" Grid.Row="3" Visibility="Collapsed" AutomationProperties.AutomationId="IconGridView" ItemsSource="{Binding Entries}" SelectionMode="Extended" SelectionChanged="OnFileSelectionChanged" ItemContainerStyle="{StaticResource IconItemStyle}" Padding="16">
+ <GridView.ItemsPanel><ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" ItemWidth="{Binding CellWidth, Source={StaticResource IconSizing}}" ItemHeight="{Binding CellHeight, Source={StaticResource IconSizing}}"/></ItemsPanelTemplate></GridView.ItemsPanel>
+ <GridView.ItemTemplate><DataTemplate><StackPanel Width="{Binding TileWidth, Source={StaticResource IconSizing}}" MinHeight="{Binding TileHeight, Source={StaticResource IconSizing}}" Padding="10,12" Spacing="8" Background="Transparent" CanDrag="True" DragStarting="OnFileDragStarting" DropCompleted="OnFileDragCompleted">
+  <Viewbox Width="{Binding ArtworkWidth, Source={StaticResource IconSizing}}" Height="{Binding ArtworkHeight, Source={StaticResource IconSizing}}"><ContentControl Content="{Binding}" ContentTemplate="{StaticResource EntryIconTemplate}" IsTabStop="False" /></Viewbox><TextBlock Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2"/><TextBlock Text="{Binding SizeText}" Style="{StaticResource MetadataTextStyle}" TextAlignment="Center"/>
+ </StackPanel></DataTemplate></GridView.ItemTemplate>
+</GridView> <Grid x:Name="ColumnViewHost" Grid.Row="3" Visibility="Collapsed">
+ <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="0"/></Grid.RowDefinitions>
+ <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+ <ListView x:Name="ColumnListView" AutomationProperties.AutomationId="ColumnListView" ItemsSource="{Binding Entries}" SelectionMode="Single" SelectionChanged="OnFileSelectionChanged" ItemContainerStyle="{StaticResource FileItemStyle}">
+  <ListView.ItemTemplate><DataTemplate><Grid MinHeight="36" Padding="12,3" ColumnSpacing="12" Background="Transparent" CanDrag="True" DragStarting="OnFileDragStarting" DropCompleted="OnFileDragCompleted">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/></Grid.ColumnDefinitions><ContentControl Content="{Binding}" ContentTemplate="{StaticResource EntryIconTemplate}" IsTabStop="False" />
+   <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource BodyTextStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   <FontIcon Grid.Column="2" Glyph="&#xE76C;" FontFamily="{StaticResource SystemIconFont}" FontSize="10" Visibility="{Binding IsDirectory, Converter={StaticResource BoolVisibility}}" />
+  </Grid></DataTemplate></ListView.ItemTemplate>
+ </ListView>
+ <Border x:Name="ColumnInspector" Grid.Column="1" Background="{ThemeResource ElevatedSurfaceBrush}" BorderBrush="{ThemeResource SoftSeparatorBrush}" BorderThickness="1,0,0,0" Padding="24">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalContentAlignment="Center"><StackPanel x:Name="ColumnPreviewContent" Spacing="12" VerticalAlignment="Center">
+   <TextBlock Text="Preview" Style="{StaticResource LabelTextStyle}" TextAlignment="Center"/>
+   <StackPanel x:Name="ColumnEmptyState" Spacing="8" HorizontalAlignment="Center"><FontIcon Glyph="&#xE91B;" FontFamily="{StaticResource SystemIconFont}" FontSize="32" Foreground="{ThemeResource IconBrush}"/><TextBlock x:Name="ColumnEmptyHint" AutomationProperties.AutomationId="ColumnEmptyHint" Text="Select a file to preview" Style="{StaticResource MetadataTextStyle}" TextAlignment="Center" TextWrapping="Wrap"/></StackPanel>
+   <Grid x:Name="ColumnPreviewDetails" Visibility="Collapsed" RowSpacing="12" ColumnSpacing="8">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="0"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Viewbox x:Name="ColumnPreviewIcon" Grid.ColumnSpan="2" Width="88" Height="80"><ContentControl Content="{Binding SelectedItem, ElementName=ColumnListView}" ContentTemplate="{StaticResource EntryIconTemplate}"/></Viewbox>
+    <StackPanel x:Name="ColumnPreviewMetadata" Grid.Row="1" Grid.ColumnSpan="2" Spacing="6">
+     <TextBlock x:Name="ColumnPreviewName" AutomationProperties.AutomationId="ColumnPreviewName" Text="{Binding SelectedItem.Name, ElementName=ColumnListView}" Style="{StaticResource SectionTitleTextStyle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="3" TextAlignment="Center" ToolTipService.ToolTip="{Binding SelectedItem.Name, ElementName=ColumnListView}"/>
+     <TextBlock Text="{Binding SelectedItem.KindText, ElementName=ColumnListView}" Style="{StaticResource MetadataTextStyle}" TextAlignment="Center"/>
+     <TextBlock Text="{Binding SelectedItem.SizeText, ElementName=ColumnListView}" Style="{StaticResource MetadataTextStyle}" TextAlignment="Center"/>
+    </StackPanel>
+   </Grid>
+   <Button x:Name="ColumnQuickLookButton" AutomationProperties.AutomationId="ColumnQuickLookButton" Content="Quick Look" Click="OnQuickLookClicked" Visibility="Collapsed" HorizontalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}"/>
+  </StackPanel></ScrollViewer>
+ </Border>
+</Grid> <Grid x:Name="GalleryViewHost" Grid.Row="3" Visibility="Collapsed">
+ <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="150"/></Grid.RowDefinitions>
+ <Border Margin="24,12,24,20" Background="{ThemeResource ElevatedSurfaceBrush}" BorderBrush="{ThemeResource SoftSeparatorBrush}" BorderThickness="1" CornerRadius="20" Padding="20">
+  <Grid><ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="GalleryPlaceholder" HorizontalAlignment="Stretch" VerticalAlignment="Center" Spacing="12">
+   <FontIcon x:Name="GalleryEmptyIcon" Glyph="&#xE91B;" FontFamily="{StaticResource SystemIconFont}" FontSize="44" Foreground="{ThemeResource IconBrush}"/>
+   <Viewbox x:Name="GalleryPreviewIcon" Width="104" Height="96" Visibility="Collapsed"><ContentControl Content="{Binding SelectedItem, ElementName=GalleryListView}" ContentTemplate="{StaticResource EntryIconTemplate}"/></Viewbox>
+   <TextBlock Text="{Binding SelectedItem.Name, ElementName=GalleryListView}" Style="{StaticResource SectionTitleTextStyle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="3" TextAlignment="Center" ToolTipService.ToolTip="{Binding SelectedItem.Name, ElementName=GalleryListView}"/>
+   <TextBlock x:Name="GalleryHint" AutomationProperties.AutomationId="GalleryHint" Text="Select a file to preview" Style="{StaticResource MetadataTextStyle}" TextAlignment="Center" TextWrapping="Wrap"/>
+   <Button x:Name="GalleryQuickLookButton" AutomationProperties.AutomationId="GalleryQuickLookButton" Content="Quick Look" Click="OnQuickLookClicked" Visibility="Collapsed" HorizontalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}"/>
+  </StackPanel></ScrollViewer><Image x:Name="GalleryPreviewImage" Stretch="Uniform" Visibility="Collapsed"/></Grid>
+ </Border>
+ <ListView x:Name="GalleryListView" Grid.Row="1" AutomationProperties.AutomationId="GalleryListView" ItemsSource="{Binding Entries}" SelectionMode="Single" SelectionChanged="OnFileSelectionChanged" Padding="16,4" ItemContainerStyle="{StaticResource FileItemStyle}" ScrollViewer.HorizontalScrollMode="Enabled" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollMode="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+  <ListView.ItemsPanel><ItemsPanelTemplate><ItemsStackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListView.ItemsPanel>
+  <ListView.ItemTemplate><DataTemplate><StackPanel Width="112" Padding="8" Spacing="8" Background="Transparent" CanDrag="True" DragStarting="OnFileDragStarting" DropCompleted="OnFileDragCompleted"><Viewbox Width="48" Height="44"><ContentControl Content="{Binding}" ContentTemplate="{StaticResource EntryIconTemplate}" IsTabStop="False" /></Viewbox><TextBlock Text="{Binding Name}" Style="{StaticResource MetadataTextStyle}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" TextAlignment="Center"/></StackPanel></DataTemplate></ListView.ItemTemplate>
+ </ListView>
+</Grid>             <ScrollViewer x:Name="StorageStatsHost"
+                          Grid.Row="3"
+                          Visibility="Collapsed"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          AutomationProperties.AutomationId="StorageStatsHost">
+                <StackPanel x:Name="StoragePage" Padding="24,20,24,24" Spacing="20" MaxWidth="1120" HorizontalAlignment="Stretch">
+                    <Grid ColumnSpacing="18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Spacing="5">
+                            <TextBlock Text="Storage"
+                                       FontFamily="{StaticResource GlacierFont}"
+                                       FontSize="24"
+                                       FontWeight="SemiBold"
+                                       Foreground="{ThemeResource PrimaryTextBrush}" />
+                            <TextBlock Text="{Binding StorageSummary}" TextWrapping="Wrap"
+                                       FontFamily="{StaticResource GlacierFont}"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource SecondaryTextBrush}"
+                                       AutomationProperties.AutomationId="StorageSummary"
+                                       AutomationProperties.Name="{Binding StorageSummary}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Width="34"
+                                Height="34"
+                                Padding="0"
+                                VerticalAlignment="Center"
+                                Background="{ThemeResource SearchBrush}"
+                                BorderBrush="{ThemeResource SeparatorBrush}"
+                                BorderThickness="1"
+                                CornerRadius="17"
+                                Click="OnStorageRefreshClicked"
+                                AutomationProperties.Name="Refresh storage statistics"
+                                ToolTipService.ToolTip="Refresh storage statistics">
+                            <FontIcon Glyph="&#xE72C;" FontFamily="{StaticResource SystemIconFont}" FontSize="14" />
+                        </Button>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding StorageVolumes}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SurfaceCardStyle}" Padding="20" Margin="0,0,0,12" CornerRadius="12" SizeChanged="OnStorageCardSizeChanged">
+                                    <StackPanel Spacing="12">
+                                        <Grid ColumnSpacing="16">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid ColumnSpacing="11">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="36" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="36" Height="36" CornerRadius="9" Background="{ThemeResource ControlHoverBrush}">
+                                                    <FontIcon Glyph="&#xEDA2;" FontFamily="{StaticResource SystemIconFont}" FontSize="17" Foreground="#4AA7E8" />
+                                                </Border>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Name}" FontFamily="{StaticResource GlacierFont}" FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource PrimaryTextBrush}" />
+                                                    <Grid ColumnSpacing="5"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding RootPath}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding RootPath}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" AutomationProperties.AutomationId="StorageRootPath" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding KindText}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding UsedText}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource PrimaryTextBrush}" HorizontalAlignment="Right" />
+                                                <TextBlock Text="{Binding FreeText}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" HorizontalAlignment="Right" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid Height="14" Background="{ThemeResource ControlHoverBrush}" CornerRadius="7"
+                                              Loaded="OnStorageBarLoaded" Unloaded="OnStorageBarUnloaded"
+                                              AutomationProperties.AutomationId="StorageBar" />
+                                        <TextBlock Text="{Binding ScanStatus}" TextWrapping="Wrap" Style="{StaticResource MetadataTextStyle}" AutomationProperties.AutomationId="StorageIndexStatus"/>
+                                        <ItemsControl ItemsSource="{Binding Categories}" Loaded="OnStorageLegendLoaded" SizeChanged="OnStorageLegendSizeChanged">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><ItemsWrapGrid MaximumRowsOrColumns="3" Orientation="Horizontal" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Button Click="OnStorageCategoryClicked" Style="{StaticResource QuietButtonStyle}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="32" Background="Transparent" BorderThickness="0" Padding="4,6" CornerRadius="6"
+                                                            AutomationProperties.Name="{Binding Name}">
+                                                    <Grid Margin="0,0,8,0" ColumnSpacing="8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="12" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Ellipse Width="9" Height="9" Fill="{Binding Color}" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding Name}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource PrimaryTextBrush}" />
+                                                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
+                                                            <TextBlock Text="{Binding SizeText}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
+                                                            <TextBlock Text="{Binding PercentText}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource TertiaryTextBrush}" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <Grid Padding="0,10,0,0" BorderBrush="{ThemeResource SoftSeparatorBrush}" BorderThickness="0,1,0,0" ColumnSpacing="12">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding FileSystem}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource TertiaryTextBrush}" />
+                                                <TextBlock Text="{Binding UsedPercentText}" FontFamily="{StaticResource GlacierFont}" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="Explore folder sizes" Style="{StaticResource QuietButtonStyle}" Click="OnStorageExploreClicked"
+                                                    FontSize="11" MinHeight="30" Padding="8,4" Foreground="{ThemeResource AccentTextBrush}" AutomationProperties.Name="Explore folder sizes" />
+                                        </Grid>
+                                        <StackPanel Visibility="{Binding DetailsVisibility}" Spacing="12" Loaded="OnDetailPanelLoaded">
+                                            <Border Height="1" Background="{ThemeResource SeparatorBrush}" />
+                                            <Grid ColumnSpacing="8" SizeChanged="OnStorageDetailHeaderSizeChanged">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <TextBlock Text="{Binding DetailHeading}" TextWrapping="Wrap" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                <Button Grid.Column="1" Content="{Binding RefreshLabel}" Click="OnStorageRescanClicked" IsEnabled="{Binding CanRescan}" />
+                                                <Button Grid.Column="2" Content="Collapse" Click="OnStorageCollapseClicked" />
+                                            </Grid>
+                                            <Grid ColumnSpacing="8" SizeChanged="OnStorageDetailHeaderSizeChanged">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                <Button Content="Up" IsEnabled="{Binding CanGoUp}" Click="OnStorageUpClicked" AutomationProperties.Name="Storage parent folder" />
+                                                <TextBlock Grid.Column="1" Text="{Binding DetailPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding DetailPath}" />
+                                                <Button Grid.Column="2" Content="Open folder" Click="OnStorageOpenFolderClicked" />
+                                            </Grid>
+                                            <ProgressBar IsIndeterminate="True" Visibility="{Binding CancelVisibility}" />
+                                            <TextBlock Text="{Binding DetailSummary}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
+                                            <Button Content="{Binding PauseLabel}" AutomationProperties.AutomationId="CancelStorageScan" Visibility="{Binding CancelVisibility}" Click="OnStorageCancelClicked" />
+                                            <ListView ItemsSource="{Binding Folders}" MaxHeight="440" SelectionMode="None" IsItemClickEnabled="True"
+                                                      ItemClick="OnStorageFolderClicked" Background="Transparent"
+                                                      ItemContainerStyle="{StaticResource FileListItemStyle}" AutomationProperties.AutomationId="StorageFolders">
+                                                <ListView.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Padding="6,8" ColumnSpacing="12">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="26" /><ColumnDefinition Width="*" /><ColumnDefinition Width="82" /><ColumnDefinition Width="18" /></Grid.ColumnDefinitions>
+                                                            <FontIcon Glyph="{Binding Glyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="22" Foreground="{ThemeResource FolderBrush}" />
+                                                            <StackPanel Grid.Column="1" Spacing="4">
+                                                                <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                                <ProgressBar Value="{Binding Percent}" Maximum="100" Height="4" />
+                                                                <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Text="{Binding SizeText}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" />
+                                                            <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontFamily="{StaticResource SystemIconFont}" FontSize="11" Opacity="0.6" Visibility="{Binding CanOpen, Converter={StaticResource BoolVisibility}}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ListView.ItemTemplate>
+                                            </ListView>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="All drives are indexed in the background on first launch. Saved results stay available across tabs and update as files change, including changes from other apps. Click a bar or category to explore folder sizes. Logical file sizes can differ from disk usage; inaccessible files and links are excluded."
+                               FontFamily="{StaticResource GlacierFont}"
+                               FontSize="11"
+                               Foreground="{ThemeResource TertiaryTextBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </ScrollViewer>
+
+  <StackPanel x:Name="EmptyState" Grid.Row="3" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="360" Margin="24">
+   <FontIcon Glyph="&#xE8B7;" FontFamily="{StaticResource SystemIconFont}" FontSize="44" Foreground="{ThemeResource AccentBrush}"/>
+   <TextBlock x:Name="EmptyStateTitle" AutomationProperties.AutomationId="EmptyStateTitle" Text="This folder is empty" Style="{StaticResource SectionTitleTextStyle}" TextAlignment="Center"/>
+   <TextBlock x:Name="EmptyStateDescription" Text="Files and folders you add here will appear in this view." Style="{StaticResource BodyTextStyle}" Foreground="{ThemeResource SecondaryTextBrush}" TextWrapping="Wrap" TextAlignment="Center"/>
+   <Button x:Name="ClearSearchButton" Content="Clear search" Click="OnClearSearchClicked" Visibility="Collapsed" HorizontalAlignment="Center" Style="{StaticResource SecondaryButtonStyle}"/>
+  </StackPanel>
+  <StackPanel x:Name="LoadingState" Grid.Row="3" Visibility="Collapsed" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"><ProgressRing Width="28" Height="28" IsActive="{Binding IsBusy}"/><TextBlock Text="Loading" Style="{StaticResource MetadataTextStyle}"/></StackPanel>
+  <Canvas x:Name="SelectionOverlay" Grid.Row="3" IsHitTestVisible="False" Canvas.ZIndex="20">
+   <Border x:Name="SelectionMarquee" Visibility="Collapsed" CornerRadius="5" Background="{ThemeResource AccentSoftBrush}" BorderBrush="{ThemeResource FocusBrush}" BorderThickness="1" Opacity="0.65"/>
+  </Canvas>
+ </Grid>
+ <Border x:Name="FileOperationPanel" Grid.Row="3" Grid.Column="1" Width="380" Margin="24" Padding="20" HorizontalAlignment="Right" VerticalAlignment="Top" Canvas.ZIndex="60"
+         Background="{ThemeResource ElevatedSurfaceBrush}" BorderBrush="{ThemeResource SeparatorBrush}" BorderThickness="1" CornerRadius="22"
+         Visibility="{Binding IsOperationPanelOpen, Converter={StaticResource BoolVisibility}}" AutomationProperties.AutomationId="FileOperationPanel" AutomationProperties.Name="File operation progress">
+  <ScrollViewer MaxHeight="430" HorizontalScrollBarVisibility="Disabled">
+   <StackPanel Spacing="12">
+    <Grid ColumnSpacing="8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <TextBlock Text="{Binding CurrentOperation.Title}" Style="{StaticResource SectionTitleTextStyle}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="FileOperationTitle"/>
+     <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Click="OnHideFileOperationsClicked" AutomationProperties.Name="Hide file operations" AutomationProperties.AutomationId="HideFileOperations" ToolTipService.ToolTip="Hide; the operation continues"><FontIcon Glyph="&#xE8BB;" FontFamily="{StaticResource SystemIconFont}" FontSize="12"/></Button>
+    </Grid>
+    <TextBlock Text="{Binding CurrentOperation.Destination}" Style="{StaticResource MetadataTextStyle}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding CurrentOperation.Destination}"/>
+    <TextBlock Text="{Binding CurrentOperation.CurrentItem}" Style="{StaticResource BodyTextStyle}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding CurrentOperation.CurrentPath}"/>
+    <ProgressBar Value="{Binding CurrentOperation.Percentage}" IsIndeterminate="{Binding CurrentOperation.IsIndeterminate}" Foreground="{ThemeResource AccentBrush}" Minimum="0" Maximum="100" AutomationProperties.AutomationId="FileOperationProgress"/>
+    <Border Background="{ThemeResource ContentBrush}" BorderBrush="{ThemeResource SoftSeparatorBrush}" BorderThickness="1" CornerRadius="12" Padding="12" Visibility="{Binding CurrentOperation.HasTransferSpeed, Converter={StaticResource BoolVisibility}}">
+     <StackPanel Spacing="8">
+      <TextBlock Text="{Binding CurrentOperation.TransferSpeedText}" Style="{StaticResource SectionTitleTextStyle}" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="TransferSpeed"/>
+      <TextBlock Text="{Binding CurrentOperation.SpeedScaleText}" Style="{StaticResource MetadataTextStyle}" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+      <local:TransferSpeedChart DataContext="{Binding CurrentOperation}" LineBrush="{ThemeResource AccentBrush}" Height="72" AutomationProperties.AutomationId="TransferSpeedChart" AutomationProperties.Name="Transfer speed history"/>
+      <TextBlock Text="{Binding CurrentOperation.SpeedHistoryText}" Style="{StaticResource MetadataTextStyle}" TextWrapping="Wrap"/>
+     </StackPanel>
+    </Border>
+    <TextBlock Text="{Binding CurrentOperation.Detail}" Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap" AutomationProperties.AutomationId="FileOperationDetail"/>
+    <TextBlock Text="{Binding CurrentOperation.Timing}" Style="{StaticResource MetadataTextStyle}" TextWrapping="Wrap"/>
+    <TextBlock Text="{Binding CurrentOperation.Errors}" Foreground="{ThemeResource ErrorBrush}" TextWrapping="Wrap" Visibility="{Binding CurrentOperation.HasErrors, Converter={StaticResource BoolVisibility}}"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+     <Button Content="Cancel" Click="OnCancelFileOperationClicked" IsEnabled="{Binding CurrentOperation.CanCancel}" Visibility="{Binding CurrentOperation.IsRunning, Converter={StaticResource BoolVisibility}}" AutomationProperties.AutomationId="CancelFileOperation"/>
+     <Button Content="Close" Click="OnHideFileOperationsClicked" Visibility="{Binding CurrentOperation.IsRunning, Converter={StaticResource BoolVisibility}, ConverterParameter=Invert}"/>
+    </StackPanel>
+   </StackPanel>
+  </ScrollViewer>
+ </Border>
+ <Border x:Name="PathSurface" Grid.Row="4" Grid.Column="1" Background="{ThemeResource ContentBrush}" Margin="12,0,12,10" CornerRadius="0,0,20,20" BorderBrush="{ThemeResource SoftSeparatorBrush}" BorderThickness="0,1,0,0">
+  <Grid Padding="14,0" RowSpacing="0"><Grid.RowDefinitions><RowDefinition Height="24"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <ScrollViewer x:Name="PathScroller" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled" IsTabStop="False"><StackPanel x:Name="Breadcrumbs" SizeChanged="OnBreadcrumbsSizeChanged" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center"/></ScrollViewer>
+   <Grid Grid.Row="1" ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding StatusText}" AutomationProperties.AutomationId="FileStatus" AutomationProperties.LiveSetting="Polite" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    <TextBlock x:Name="AvailableSpaceLabel" Grid.Column="1" Text="{Binding AvailableSpaceText}" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center"/>
+    <Slider x:Name="IconSizeSlider" AutomationProperties.AutomationId="IconSizeSlider" Grid.Column="2" Width="88" Height="32" MinHeight="32" VerticalAlignment="Center" Minimum="80" Maximum="144" Value="112" StepFrequency="8" ValueChanged="OnIconSizeChanged" AutomationProperties.Name="Icon size" ToolTipService.ToolTip="Icon size"/>
+   </Grid>
+  </Grid>
+ </Border>
+ <Border x:Name="StatusSurface" Visibility="Collapsed"/>
+ <TextBlock x:Name="AppearanceStatus" AutomationProperties.AutomationId="AppearanceStatus" Text="Appearance: System" Width="1" Height="1" Opacity="0" IsHitTestVisible="False"/>
+</Grid></Window>

@@ -1,0 +1,25 @@
+name: Windows build and tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Locked restore, Release build and core tests
+        shell: pwsh
+        run: ./tools/build.ps1 -Configuration Release -LockedMode
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-x64
+          path: artifacts/test-results/
+          if-no-files-found: warn

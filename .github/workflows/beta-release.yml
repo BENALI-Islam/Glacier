@@ -1,0 +1,78 @@
+name: Prepare beta draft
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing beta or rc tag to package
+        required: true
+        default: v1.0.0-beta.1
+permissions:
+  contents: read
+concurrency:
+  group: beta-draft-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  beta:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Validate requested tag
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+-(beta|rc)\.\d+$') {
+            throw 'Choose an existing numbered beta or rc tag.'
+          }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Verify source and build
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [xml]$properties = Get-Content -Raw Directory.Build.props
+          $version = $env:RELEASE_TAG.Substring(1)
+          if ($version -ne [string]$properties.Project.PropertyGroup.Version) {
+            throw 'Tag and pinned source version differ.'
+          }
+          git diff --quiet HEAD --
+          if ($LASTEXITCODE) { throw 'Checkout contains tracked changes.' }
+          ./tools/build.ps1 -Configuration Release -LockedMode
+      - name: Package and verify beta
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: ./installer/build-release.ps1 -Platform x64 -Version ($env:RELEASE_TAG.Substring(1)) -SkipVerification
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-x64
+          path: artifacts/releases/**/assets/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: beta-verification-x64
+          path: artifacts/test-results/
+          if-no-files-found: warn
+      - name: Create draft prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring(1)
+          $builds = @(Get-ChildItem artifacts/releases -Recurse -Filter build.json -File)
+          if ($builds.Count -ne 1) { throw 'Expected one verified beta build.' }
+          $build = Get-Content -Raw $builds[0].FullName | ConvertFrom-Json
+          $assets = @(Get-ChildItem -LiteralPath $build.AssetDirectory -File | ForEach-Object { $_.FullName })
+          gh release create $env:RELEASE_TAG @assets --draft --prerelease --verify-tag --title "Glacier $version" --notes-file "docs/releases/$version.md"
+          if ($LASTEXITCODE) { throw 'Draft creation failed; existing releases are never overwritten.' }
