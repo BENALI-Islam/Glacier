@@ -14,7 +14,8 @@ public sealed class OpenRequestBroker : IAsyncDisposable
 
     public OpenRequestBroker()
     {
-        var identity = Environment.UserDomainName + "\\" + Environment.UserName;
+        // GLACIER_INSTANCE gives test instances their own channel so they never forward to (or disturb) a running app.
+        var identity = Environment.UserDomainName + "\\" + Environment.UserName + Environment.GetEnvironmentVariable("GLACIER_INSTANCE");
         _pipeName = "Glacier.Open." + Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..16];
     }

@@ -63,10 +63,14 @@
             <SolidColorBrush x:Key="ToolTipForeground" Color="#1F2023" />
             <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#D8D4D0" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#D8E9FF" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundSelected" Color="#D8E9FF" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#D8E9FF" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPointerOver" Color="#D8E9FF" />
             <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="#1F2023" />
             <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#E9E6E2" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="#E9E6E2" />
             <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#DDD9D5" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="#DDD9D5" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#0A84FF" />
             <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#0A84FF" />
             <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#0A84FF" />
@@ -193,10 +197,14 @@
             <SolidColorBrush x:Key="ToolTipForeground" Color="#F4F4F5" />
             <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#444246" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="#263E5B" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundSelected" Color="#263E5B" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="#263E5B" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPointerOver" Color="#263E5B" />
             <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="#F4F4F5" />
             <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="#3D3A40" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="#3D3A40" />
             <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="#48454B" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="#48454B" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="#55AAFF" />
             <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#55AAFF" />
             <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#55AAFF" />
@@ -323,10 +331,14 @@
             <SolidColorBrush x:Key="ToolTipForeground" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ToolTipBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelected" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundSelected" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="ListViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundSelectedPointerOver" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="ListViewItemForegroundSelected" Color="{ThemeResource SystemColorWindowTextColor}" />
             <SolidColorBrush x:Key="ListViewItemBackgroundPointerOver" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundPointerOver" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="ListViewItemBackgroundPressed" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GridViewItemBackgroundPressed" Color="{ThemeResource SystemColorWindowColor}" />
             <SolidColorBrush x:Key="ListViewItemSelectionIndicatorBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="{ThemeResource SystemColorHighlightColor}" />

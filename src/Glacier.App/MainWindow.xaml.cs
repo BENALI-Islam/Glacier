@@ -572,9 +572,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void OnFileDragStarting(UIElement sender, DragStartingEventArgs e)
+    // The lists drag their own items (CanDragItems). Making the item content itself draggable made a press on
+    // the icon start drag detection and swallow the click, so tiles in Icons and Gallery could not be selected.
+    private void OnFileDragItemsStarting(object sender, DragItemsStartingEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: EntryViewModel item })
+        if (e.Items.OfType<EntryViewModel>().FirstOrDefault() is not { } item)
         {
             e.Cancel = true;
             return;
@@ -588,13 +590,12 @@ public sealed partial class MainWindow : Window
             e.Cancel = true;
             return;
         }
-        e.AllowedOperations = DataPackageOperation.Copy | DataPackageOperation.Move;
         e.Data.RequestedOperation = DataPackageOperation.Copy | DataPackageOperation.Move;
         WindowsFileTransfer.SetDeferredItems(e.Data, paths,
             ex => OnErrorOccurred(this, $"Could not drag the files: {ex.Message}"));
     }
 
-    private async void OnFileDragCompleted(UIElement sender, DropCompletedEventArgs e)
+    private async void OnFileDragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
     {
         _dragPackage = null;
         _dragPaths = null;

@@ -10,7 +10,6 @@ namespace Glacier.App.ViewModels;
 public sealed class EntryViewModel : ObservableObject
 {
     private string _sizeText;
-    private string _tagsText = string.Empty;
 
     public EntryViewModel(FsEntry entry)
     {
@@ -125,10 +124,31 @@ public sealed class EntryViewModel : ObservableObject
         set => SetProperty(ref _sizeText, value);
     }
 
-    public string TagsText
+    // Tags are shown as up to three overlapping coloured dots on the file icon (Finder style). The dots are fixed
+    // elements bound to these colours (null = no dot), so the icon's visual tree never changes shape.
+    private string?[] _tagColors = new string?[3];
+    public string? TagColor1 => _tagColors[0];
+    public string? TagColor2 => _tagColors[1];
+    public string? TagColor3 => _tagColors[2];
+    public bool HasTags => _tagColors[0] is not null;
+    // The white ring behind each dot is its own element, filled only when a dot exists.
+    public string? TagRing1 => _tagColors[0] is null ? null : "#FFFFFF";
+    public string? TagRing2 => _tagColors[1] is null ? null : "#FFFFFF";
+    public string? TagRing3 => _tagColors[2] is null ? null : "#FFFFFF";
+
+    public void SetTags(IEnumerable<Tag> tags)
     {
-        get => _tagsText;
-        set => SetProperty(ref _tagsText, value);
+        var colors = new string?[3];
+        var index = 0;
+        foreach (var color in tags.Select(tag => tag.Color).Distinct(StringComparer.OrdinalIgnoreCase).Take(3)) colors[index++] = color;
+        _tagColors = colors;
+        OnPropertyChanged(nameof(TagColor1));
+        OnPropertyChanged(nameof(TagColor2));
+        OnPropertyChanged(nameof(TagColor3));
+        OnPropertyChanged(nameof(HasTags));
+        OnPropertyChanged(nameof(TagRing1));
+        OnPropertyChanged(nameof(TagRing2));
+        OnPropertyChanged(nameof(TagRing3));
     }
 
     public static string FormatSize(long bytes)
@@ -791,7 +811,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         {
             var tags = tag is null ? Array.Empty<Tag>() : [tag];
             await _tags.SetTagsAsync(item.Entry.Path, tags);
-            item.TagsText = tag is null ? string.Empty : "●";
+            item.SetTags(tag is null ? [] : [tag]);
         }
     }
 
@@ -813,7 +833,11 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
                 var tags = await _tags.GetTagsAsync(entry.Path);
                 if (!IsCurrent(request)) return;
                 if (tags.Any(tag => tag.Name.Equals(tagName, StringComparison.OrdinalIgnoreCase)))
-                    Entries.Add(new EntryViewModel(entry) { TagsText = "●" });
+                {
+                    var tagged = new EntryViewModel(entry);
+                    tagged.SetTags(tags);
+                    Entries.Add(tagged);
+                }
             }
             if (IsCurrent(request)) StatusText = $"{Entries.Count} {tagName.ToLowerInvariant()} tagged items in this folder";
         }
@@ -1060,7 +1084,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
 
             var tags = await tagsTask;
             ct.ThrowIfCancellationRequested();
-            item.TagsText = tags.Count == 0 ? string.Empty : "●";
+            item.SetTags(tags);
         }
         catch (OperationCanceledException)
         {

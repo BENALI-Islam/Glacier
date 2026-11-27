@@ -86,6 +86,88 @@ public sealed class IconShowcaseTests
         finally { try { if (!app.HasExited) app.Kill(); } catch (Exception) { } }
     }
 
+    // Reproduces a user session: the real folder, the real (unisolated) index, a real mouse click, and
+    // how long the selection survives.
+    [ShowcaseFact]
+    public void ClickingAnItemSelectsItAndTheSelectionSurvives()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() => { try { ClickProbe(); } catch (Exception ex) { failure = ex; } });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    private void ClickProbe()
+    {
+        var output = Environment.GetEnvironmentVariable("GLACIER_TEST_ARTIFACTS")!;
+        var data = Path.Combine(output, "click-data");
+        if (Directory.Exists(data)) Directory.Delete(data, true);
+        var folder = Environment.GetEnvironmentVariable("GLACIER_WALK_PATH") ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        using var app = Application.Launch(Environment.GetEnvironmentVariable("GLACIER_APP_EXE")!,
+            $"\"{folder}\" --data-dir \"{data}\" --no-elevation");
+        using var automation = new UIA3Automation();
+        var log = new List<string>();
+        try
+        {
+            var window = Retry.WhileNull(() => app.GetMainWindow(automation), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(100), throwOnTimeout: true).Result!;
+            window.SetForeground();
+            window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Maximized);
+            AutomationElement? Find(string id) => window.FindFirstDescendant(cf => cf.ByAutomationId(id));
+            foreach (var (button, listId, name) in new[]
+            {
+                ("ViewList", "FileListView", "list"), ("ViewIcons", "IconGridView", "icons"),
+                ("ViewColumns", "ColumnListView", "columns"), ("ViewGallery", "GalleryListView", "gallery")
+            })
+            {
+                Retry.WhileNull(() => Find(button), TimeSpan.FromSeconds(15), throwOnTimeout: true).Result!.AsButton().Invoke();
+                Thread.Sleep(2000);
+                var list = Find(listId)!;
+                var items = list.FindAllDescendants(cf => cf.ByControlType(ControlType.ListItem));
+                var target = items.FirstOrDefault(item => !item.IsOffscreen && item.BoundingRectangle.Height > 8);
+                if (target is null) { log.Add($"{name}: no visible item"); continue; }
+                // A real mouse click on the item's centre, then on a second item.
+                target.Click();
+                Thread.Sleep(500);
+                int Selected() => list.FindAllDescendants(cf => cf.ByControlType(ControlType.ListItem))
+                    .Count(item => item.Patterns.SelectionItem.IsSupported && item.Patterns.SelectionItem.Pattern.IsSelected.ValueOrDefault);
+                log.Add($"{name}: clicked '{target.Name.Trim()}' -> selected items = {Selected()}; status = '{Find("FileStatus")?.Name}'");
+                Assert.True(Selected() == 1, $"A mouse click did not select the item in the {name} view (the draggable item content used to swallow it).");
+                using (var shot = Capture.Element(window)) shot.ToFile(Path.Combine(output, $"click-{name}.png"));
+                if (name == "icons")
+                {
+                    // Tag the selected item red through the toolbar's Tags menu and capture how it looks.
+                    var tags = window.FindFirstDescendant(cf => cf.ByName("Tags"));
+                    if (tags is not null)
+                    {
+                        if (tags.Patterns.ExpandCollapse.IsSupported) tags.Patterns.ExpandCollapse.Pattern.Expand(); else tags.Click();
+                        Thread.Sleep(500);
+                        var red = automation.GetDesktop().FindFirstDescendant(cf => cf.ByName("Red").And(cf.ByControlType(ControlType.MenuItem)));
+                        log.Add(red is null ? "tags: Red menu item not found" : "tags: Red menu item found");
+                        if (red is not null) { red.Patterns.Invoke.Pattern.Invoke(); Thread.Sleep(700); }
+                        using var tagged = Capture.Element(window);
+                        tagged.ToFile(Path.Combine(output, "tagged-icons.png"));
+                    }
+                }
+                var second = items.Where(item => !item.IsOffscreen && item.BoundingRectangle.Height > 8).Skip(2).FirstOrDefault();
+                if (second is not null)
+                {
+                    second.Click();
+                    Thread.Sleep(500);
+                    log.Add($"{name}: clicked a second item -> selected items = {Selected()}");
+                }
+            }
+            using var capture = Capture.Element(window);
+            capture.ToFile(Path.Combine(output, "click-probe.png"));
+        }
+        finally
+        {
+            File.WriteAllLines(Path.Combine(output, "click-probe.txt"), log);
+            try { if (!app.HasExited) app.Kill(); } catch (Exception) { }
+        }
+    }
+
     private static void Photo(string path, Color from, Color to, int width, int height, ImageFormat format)
     {
         using var bitmap = new Bitmap(width, height);
