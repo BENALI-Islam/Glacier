@@ -678,6 +678,20 @@ public sealed partial class MainWindow : Window
         Clipboard.Flush();
     }
 
+    // A focused list consumes Space for its own selection before the window-level handler sees it, so
+    // Quick Look is claimed on the way down (Finder behaviour: Space previews the selected item).
+    private void OnRootPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Space || e.Handled || _dialogOpen || IsKeyDown(VirtualKey.Control) ||
+            IsKeyDown(VirtualKey.Shift) || IsKeyDown(VirtualKey.Menu) || !_viewModel.HasSingleSelection)
+            return;
+        for (var element = e.OriginalSource as DependencyObject; element is not null; element = VisualTreeHelper.GetParent(element))
+            if (element is ContentDialog or TextBox or PasswordBox or RichEditBox or ComboBox or ToggleSwitch or Slider or MenuFlyoutPresenter)
+                return;
+        e.Handled = true;
+        OnQuickLookClicked(sender, e);
+    }
+
     private async void OnRootKeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.Handled)

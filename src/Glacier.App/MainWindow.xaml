@@ -1,5 +1,5 @@
 <Window x:Class="Glacier.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="using:Glacier.App" Title="Glacier">
-<Grid x:Name="Root" Background="Transparent" KeyDown="OnRootKeyDown">
+<Grid x:Name="Root" Background="Transparent" KeyDown="OnRootKeyDown" PreviewKeyDown="OnRootPreviewKeyDown">
  <Grid.Resources>
   <local:BooleanVisibilityConverter x:Key="BoolVisibility"/>
   <local:IconPresentationState x:Key="IconSizing"/>
