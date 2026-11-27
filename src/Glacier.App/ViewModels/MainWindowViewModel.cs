@@ -15,11 +15,14 @@ public sealed class EntryViewModel : ObservableObject
     public EntryViewModel(FsEntry entry)
     {
         Entry = entry;
+        SizeBytes = entry.LogicalSize;
         FileIcon = FileIconPresentation.For(entry.Name);
         _sizeText = entry.LogicalSize is long size ? FormatSize(size) : "Calculating…";
     }
 
     public FsEntry Entry { get; }
+    // Numeric size for sorting; folders fill it in once their size is known.
+    public long? SizeBytes { get; set; }
     public string Name => Entry.Name;
     public string FullPath => Entry.Path.Value;
     public bool IsDirectory => Entry.IsDirectory;
@@ -251,6 +254,9 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     {
         _ = RefreshLocationsAsync();
         _settings = await _settingsStore.LoadAsync();
+        foreach (var property in new[] { nameof(SortKey), nameof(SortDescending), nameof(NameSortGlyph),
+                     nameof(ModifiedSortGlyph), nameof(SizeSortGlyph), nameof(KindSortGlyph) })
+            OnPropertyChanged(property);
         Theme.Set(_settings.Theme);
         AppearanceChanged?.Invoke(this, EventArgs.Empty);
         ViewMode = _settings.DefaultView == FileViewMode.DiskMap
@@ -762,7 +768,10 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         UseSizeOnDisk = _settings.UseSizeOnDisk,
         IconSize = _settings.IconSize,
         SurfaceOpacity = _settings.SurfaceOpacity,
-        EnableAnimations = _settings.EnableAnimations
+        EnableAnimations = _settings.EnableAnimations,
+        FastIndexing = _settings.FastIndexing,
+        SortKey = _settings.SortKey,
+        SortDescending = _settings.SortDescending
     };
 
     public async Task SaveSettingsAsync(GlacierSettings settings)
@@ -805,6 +814,82 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         foreach (var volume in StorageVolumes) volume.Dispose();
     }
 
+    // ----- sorting -----
+
+    public FileSortKey SortKey => _settings.SortKey;
+    public bool SortDescending => _settings.SortDescending;
+    public string NameSortGlyph => SortGlyph(FileSortKey.Name);
+    public string ModifiedSortGlyph => SortGlyph(FileSortKey.Modified);
+    public string SizeSortGlyph => SortGlyph(FileSortKey.Size);
+    public string KindSortGlyph => SortGlyph(FileSortKey.Kind);
+
+    private string SortGlyph(FileSortKey key) =>
+        _settings.SortKey != key ? string.Empty : _settings.SortDescending ? "" : "";
+
+    // Choosing the active column again flips its direction, like Finder and Explorer headers.
+    public async Task SetSortAsync(FileSortKey key, bool? descending = null)
+    {
+        _settings.SortDescending = descending ?? (_settings.SortKey == key && !_settings.SortDescending);
+        _settings.SortKey = key;
+        foreach (var property in new[] { nameof(SortKey), nameof(SortDescending), nameof(NameSortGlyph),
+                     nameof(ModifiedSortGlyph), nameof(SizeSortGlyph), nameof(KindSortGlyph) })
+            OnPropertyChanged(property);
+        ApplySort();
+        try { await _settingsStore.SaveAsync(_settings); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private int EntryComparer(EntryViewModel a, EntryViewModel b)
+    {
+        if (a.IsDirectory != b.IsDirectory) return a.IsDirectory ? -1 : 1;
+        var result = _settings.SortKey switch
+        {
+            FileSortKey.Modified => Nullable.Compare(a.Entry.ModifiedAt, b.Entry.ModifiedAt),
+            FileSortKey.Size => Nullable.Compare(a.SizeBytes, b.SizeBytes),
+            FileSortKey.Kind => string.Compare(a.KindText, b.KindText, StringComparison.CurrentCultureIgnoreCase),
+            _ => NaturalCompare(a.Name, b.Name)
+        };
+        if (result != 0) return _settings.SortDescending ? -result : result;
+        return NaturalCompare(a.Name, b.Name);
+    }
+
+    // "file2" before "file10": the same natural ordering Explorer uses.
+    private static int NaturalCompare(string a, string b) => StrCmpLogicalW(a, b);
+
+    [System.Runtime.InteropServices.DllImport("shlwapi.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int StrCmpLogicalW(string left, string right);
+
+    private bool _resortScheduled;
+
+    private void ApplySort()
+    {
+        if (Entries.Count < 2) return;
+        var sorted = Entries.ToList();
+        sorted.Sort(EntryComparer);
+        var changed = false;
+        for (var index = 0; index < sorted.Count; index++)
+            if (!ReferenceEquals(Entries[index], sorted[index])) { changed = true; break; }
+        if (!changed) return;
+        for (var target = 0; target < sorted.Count; target++)
+        {
+            if (ReferenceEquals(Entries[target], sorted[target])) continue;
+            Entries.Move(Entries.IndexOf(sorted[target]), target);
+        }
+    }
+
+    // Folder sizes arrive one by one; re-sorting after each would make rows jump, so batch them.
+    private void ScheduleResortBySize()
+    {
+        if (_settings.SortKey != FileSortKey.Size || _resortScheduled) return;
+        _resortScheduled = true;
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(500);
+            _uiContext?.Post(_ => { _resortScheduled = false; if (!_disposed) ApplySort(); }, null);
+            if (_uiContext is null) _resortScheduled = false;
+        });
+    }
+
     private async Task LoadFolderAsync(string path)
     {
         var request = BeginNavigation();
@@ -821,8 +906,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
                 loaded.Add(new EntryViewModel(entry));
             }
             if (!IsCurrent(request)) return;
-            foreach (var item in loaded.OrderByDescending(item => item.IsDirectory)
-                         .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase))
+            loaded.Sort(EntryComparer);
+            foreach (var item in loaded)
             {
                 Entries.Add(item);
                 _ = LoadMetadataAsync(item, token);
@@ -869,6 +954,8 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
                 {
                     var size = await _sizes.GetSizeAsync(item.Entry.Path, CurrentSizeMode(), ct);
                     ct.ThrowIfCancellationRequested();
+                    if (size.State != SizeState.Unavailable) item.SizeBytes = size.Bytes;
+                    ScheduleResortBySize();
                     item.SizeText = size.State == SizeState.Unavailable
                         ? "—"
                         : (size.State == SizeState.Partial ? "~" : string.Empty) +

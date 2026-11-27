@@ -80,6 +80,10 @@ public sealed partial class MainWindow : Window
         _viewModel.ViewModeChanged += OnViewModeChanged;
         _viewModel.AppearanceChanged += OnAppearanceChanged;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        var refreshIndex = ActionsFlyout.Items.ToList().FindIndex(item => item is MenuFlyoutItem entry && AutomationProperties.GetAutomationId(entry) == "ActionRefresh");
+        AddSortMenu(ActionsFlyout.Items, refreshIndex < 0 ? ActionsFlyout.Items.Count : refreshIndex);
+        AddSortMenu(ViewMenuBarItem.Items, 4);
+        ViewMenuBarItem.Items.Insert(4, new MenuFlyoutSeparator());
         _broker.RequestReceived += OnOpenRequestReceived;
 
         if (DesktopAcrylicController.IsSupported())
@@ -306,6 +310,8 @@ public sealed partial class MainWindow : Window
         if (e.PropertyName == nameof(MainWindowViewModel.CurrentTab) &&
             !ReferenceEquals(BrowserTabs.SelectedItem, _viewModel.CurrentTab))
             BrowserTabs.SelectedItem = _viewModel.CurrentTab;
+        if (e.PropertyName is nameof(MainWindowViewModel.SortKey) or nameof(MainWindowViewModel.SortDescending))
+            UpdateSortMenus();
         if (e.PropertyName is nameof(MainWindowViewModel.CurrentPath) or nameof(MainWindowViewModel.CurrentTab))
         {
             UpdateSidebarSelection();
@@ -693,6 +699,49 @@ public sealed partial class MainWindow : Window
                 return;
         e.Handled = true;
         OnQuickLookClicked(sender, e);
+    }
+
+    private async void OnSortHeaderClicked(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string tag } && Enum.TryParse<FileSortKey>(tag, out var key))
+            await _viewModel.SetSortAsync(key);
+    }
+
+    private readonly List<RadioMenuFlyoutItem> _sortKeyItems = [];
+    private readonly List<RadioMenuFlyoutItem> _sortOrderItems = [];
+
+    // One Sort by submenu, built once and offered from both the Actions button and the View menu.
+    private void AddSortMenu(IList<MenuFlyoutItemBase> items, int index)
+    {
+        var sub = new MenuFlyoutSubItem { Text = "Sort by" };
+        AutomationProperties.SetAutomationId(sub, "SortMenu");
+        var group = _sortKeyItems.Count / 4;
+        foreach (var (key, text) in new[] { (FileSortKey.Name, "Name"), (FileSortKey.Modified, "Date modified"),
+                     (FileSortKey.Size, "Size"), (FileSortKey.Kind, "Kind") })
+        {
+            var item = new RadioMenuFlyoutItem { Text = text, GroupName = "SortKey" + group, Tag = key };
+            AutomationProperties.SetAutomationId(item, "SortBy" + key);
+            item.Click += async (_, _) => await _viewModel.SetSortAsync(key, _viewModel.SortDescending);
+            _sortKeyItems.Add(item);
+            sub.Items.Add(item);
+        }
+        sub.Items.Add(new MenuFlyoutSeparator());
+        foreach (var (descending, text) in new[] { (false, "Ascending"), (true, "Descending") })
+        {
+            var item = new RadioMenuFlyoutItem { Text = text, GroupName = "SortOrder" + group, Tag = descending };
+            AutomationProperties.SetAutomationId(item, "Sort" + text);
+            item.Click += async (_, _) => await _viewModel.SetSortAsync(_viewModel.SortKey, descending);
+            _sortOrderItems.Add(item);
+            sub.Items.Add(item);
+        }
+        items.Insert(Math.Min(index, items.Count), sub);
+        UpdateSortMenus();
+    }
+
+    private void UpdateSortMenus()
+    {
+        foreach (var item in _sortKeyItems) item.IsChecked = (FileSortKey)item.Tag == _viewModel.SortKey;
+        foreach (var item in _sortOrderItems) item.IsChecked = (bool)item.Tag == _viewModel.SortDescending;
     }
 
     private async void OnRootKeyDown(object sender, KeyRoutedEventArgs e)

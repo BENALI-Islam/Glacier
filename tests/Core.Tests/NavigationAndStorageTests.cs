@@ -362,6 +362,53 @@ public sealed class NavigationAndStorageTests : IDisposable
             await new LocalSizeService().GetSizeAsync(new FsPath(_root), SizeMode.Logical, request.Token));
     }
 
+    [Fact]
+    public async Task SortingKeepsFoldersFirstUsesNaturalOrderAndRemembersTheChoice()
+    {
+        foreach (var name in new[] { "file2.txt", "file10.txt", "File1.txt" })
+            File.WriteAllBytes(Path.Combine(_root, name), new byte[name.Length]);
+        var vm = Create();
+        await vm.InitializeAsync(["glacier", _root]);
+        Assert.Equal(new[] { "First", "Second", "File1.txt", "file2.txt", "file10.txt", "root.txt" }, vm.Entries.Select(item => item.Name));
+
+        await vm.SetSortAsync(FileSortKey.Name); // the active column again: flips direction
+        Assert.True(vm.SortDescending);
+        Assert.Equal(new[] { "Second", "First", "root.txt", "file10.txt", "file2.txt", "File1.txt" }, vm.Entries.Select(item => item.Name));
+        Assert.Equal("", vm.NameSortGlyph);
+        Assert.Equal(string.Empty, vm.SizeSortGlyph);
+
+        await vm.SetSortAsync(FileSortKey.Size, descending: false);
+        Assert.Equal(new[] { "File1.txt", "file2.txt", "file10.txt", "root.txt" }, vm.Entries.Where(item => !item.IsDirectory).Select(item => item.Name));
+        await vm.SetSortAsync(FileSortKey.Size, descending: true);
+        Assert.Equal("file10.txt", vm.Entries.First(item => !item.IsDirectory).Name);
+        Assert.All(vm.Entries.Take(2), item => Assert.True(item.IsDirectory)); // folders stay on top in every order
+
+        await vm.SetSortAsync(FileSortKey.Kind, descending: false);
+        Assert.Equal(FileSortKey.Kind, vm.SortKey);
+
+        var reopened = Create();
+        await reopened.InitializeAsync(["glacier", _root]);
+        Assert.Equal(FileSortKey.Kind, reopened.SortKey);
+        Assert.False(reopened.SortDescending);
+        Assert.Equal("", reopened.KindSortGlyph);
+    }
+
+    [Fact]
+    public async Task SettingsSnapshotsKeepEveryPreference()
+    {
+        var vm = Create();
+        await vm.InitializeAsync(["glacier", _root]);
+        var settings = vm.GetSettingsSnapshot();
+        settings.FastIndexing = false;
+        settings.SortKey = FileSortKey.Modified;
+        settings.SortDescending = true;
+        await vm.SaveSettingsAsync(settings);
+        var copy = vm.GetSettingsSnapshot();
+        Assert.False(copy.FastIndexing);
+        Assert.Equal(FileSortKey.Modified, copy.SortKey);
+        Assert.True(copy.SortDescending);
+    }
+
     public void Dispose()
     {
         foreach (var vm in _models) vm.Dispose();

@@ -4,6 +4,8 @@ public enum ThemeMode { System, Light, Dark }
 
 public enum FileViewMode { Icons, List, Columns, Gallery, DiskMap }
 
+public enum FileSortKey { Name, Modified, Size, Kind }
+
 public sealed class GlacierSettings
 {
     private double _surfaceOpacity = 1;
@@ -24,6 +26,9 @@ public sealed class GlacierSettings
     public int IconSize { get; set; } = 72;
     // Read NTFS file tables with administrator permission (asked once per drive build) for instant indexing.
     public bool FastIndexing { get; set; } = true;
+    // Folders always list first; this orders the items inside each group.
+    public FileSortKey SortKey { get; set; } = FileSortKey.Name;
+    public bool SortDescending { get; set; }
 }
 
 /// <summary>Shared appearance preference, independent of any UI framework.</summary>
