@@ -190,6 +190,21 @@ public sealed class PersistentStorageIndex : IStorageIndex, IAsyncDisposable
             }
     }
 
+    public bool TryGetFolderSize(string path, out SizeInfo size)
+    {
+        size = new SizeInfo(0, 0, 0, SizeState.Unavailable);
+        string normalized;
+        try { normalized = Normalize(path); }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return false; }
+        lock (_sync)
+        {
+            if (FindSession(normalized) is not { Complete: true } session ||
+                !session.Nodes.TryGetValue(normalized, out var node) || !node.Scanned) return false;
+            size = new SizeInfo(Sum(node.Total), node.Files, 0, node.Skipped > 0 ? SizeState.Partial : SizeState.Complete);
+            return true;
+        }
+    }
+
     public void Pause(string rootPath)
     {
         lock (_sync)

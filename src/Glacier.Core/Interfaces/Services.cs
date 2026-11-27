@@ -89,4 +89,6 @@ public interface IStorageIndex : IStorageStatsService
     void NotifyChanges(IEnumerable<FsChange> changes);
     void Pause(string rootPath);
     void Resume(string rootPath);
+    // Instant folder size from the index; false while the drive is still being indexed or for unknown folders.
+    bool TryGetFolderSize(string path, out SizeInfo size);
 }

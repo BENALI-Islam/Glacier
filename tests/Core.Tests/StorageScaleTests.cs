@@ -101,6 +101,23 @@ public sealed class StorageScaleTests : IDisposable
     }
 
     [Fact]
+    public async Task FolderSizesComeFromTheIndexOnceTheDriveIsIndexed()
+    {
+        Fill(Path.Combine(Root, "a", "b"), 3, 100);
+        Fill(Path.Combine(Root, "a"), 2, 10);
+        await using var index = Create();
+        Assert.False(index.TryGetFolderSize(Path.Combine(Root, "a"), out _)); // nothing indexed yet
+        await index.StartAsync();
+        await Ready(index);
+        Assert.True(index.TryGetFolderSize(Path.Combine(Root, "a"), out var size));
+        Assert.Equal(320, size.Bytes);
+        Assert.Equal(5, size.FileCount);
+        Assert.Equal(SizeState.Complete, size.State);
+        Assert.False(index.TryGetFolderSize(Path.Combine(Root, "nope"), out _));
+        Assert.False(index.TryGetFolderSize(Path.Combine(_sandbox, "elsewhere"), out _));
+    }
+
+    [Fact]
     public async Task NetworkVolumesWaitForTheUserBeforeIndexing()
     {
         Fill(Path.Combine(Root, "a"), 1, 10);

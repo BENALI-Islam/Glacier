@@ -947,7 +947,14 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         try
         {
             var tagsTask = _tags.GetTagsAsync(item.Entry.Path);
-            if (item.IsDirectory)
+            if (item.IsDirectory && _storageStats is IStorageIndex known && known.TryGetFolderSize(item.FullPath, out var indexed))
+            {
+                // The background index already knows this folder's size: no disk walk at all.
+                item.SizeBytes = indexed.Bytes;
+                item.SizeText = (indexed.State == SizeState.Partial ? "~" : string.Empty) + EntryViewModel.FormatSize(indexed.Bytes);
+                ScheduleResortBySize();
+            }
+            else if (item.IsDirectory)
             {
                 await _sizeGate.WaitAsync(ct);
                 try
