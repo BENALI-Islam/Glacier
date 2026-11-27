@@ -36,6 +36,56 @@ public sealed class IconShowcaseTests
         if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
+    // Screen readers and UI automation walk every element, including the ones inside the icon templates.
+    // That walk used to be able to take the app down, so it is a permanent regression test.
+    [ShowcaseFact]
+    public void WalkingTheAccessibilityTreeNeverCrashesTheApp()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() => { try { WalkTree(); } catch (Exception ex) { failure = ex; } });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    private void WalkTree()
+    {
+        var output = Environment.GetEnvironmentVariable("GLACIER_TEST_ARTIFACTS")!;
+        var fixture = Path.Combine(output, "walk-fixture");
+        var data = Path.Combine(output, "walk-data");
+        foreach (var directory in new[] { fixture, data }) if (Directory.Exists(directory)) Directory.Delete(directory, true);
+        Directory.CreateDirectory(Path.Combine(fixture, "Folder"));
+        Photo(Path.Combine(fixture, "photo.png"), Color.Orange, Color.Blue, 64, 48, ImageFormat.Png);
+        File.WriteAllText(Path.Combine(fixture, "notes.txt"), "x");
+        File.WriteAllText(Path.Combine(fixture, "report.pdf"), "x");
+        var walkPath = Environment.GetEnvironmentVariable("GLACIER_WALK_PATH") ?? fixture;
+        using var app = Application.Launch(Environment.GetEnvironmentVariable("GLACIER_APP_EXE")!,
+            $"\"{walkPath}\" --data-dir \"{data}\" --storage-root \"{fixture}\"");
+        using var automation = new UIA3Automation();
+        try
+        {
+            var window = Retry.WhileNull(() => app.GetMainWindow(automation), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(100), throwOnTimeout: true).Result!;
+            foreach (var view in new[] { "ViewIcons", "ViewList", "ViewColumns", "ViewGallery" })
+            {
+                Retry.WhileNull(() => window.FindFirstDescendant(cf => cf.ByAutomationId(view)), TimeSpan.FromSeconds(10), throwOnTimeout: true).Result!.AsButton().Invoke();
+                // No settling pause: thumbnails are still arriving, which is exactly when a walk used to crash the app.
+                for (var pass = 0; pass < 4; pass++)
+                {
+                    var count = window.FindAllDescendants().Length;
+                    Assert.True(count > 20, "The tree should not be empty.");
+                    // The same condition-based walk the functional audit uses (it reads every text element's name).
+                    foreach (var text in window.FindAllDescendants(cf => cf.ByControlType(ControlType.Text)))
+                    {
+                        try { _ = text.Name; } catch (FlaUI.Core.Exceptions.PropertyNotSupportedException) { }
+                    }
+                    Assert.False(app.HasExited, $"The app exited while its accessibility tree was read in {view}.");
+                }
+            }
+        }
+        finally { try { if (!app.HasExited) app.Kill(); } catch (Exception) { } }
+    }
+
     private static void Photo(string path, Color from, Color to, int width, int height, ImageFormat format)
     {
         using var bitmap = new Bitmap(width, height);

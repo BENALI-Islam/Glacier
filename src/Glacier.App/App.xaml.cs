@@ -14,8 +14,49 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        UnhandledException += (_, e) =>
-            _services?.GetService<ILogger<App>>()?.LogCritical(e.Exception, "Unhandled UI exception");
+        UnhandledException += OnUnhandledException;
+        // Diagnostic aid: GLACIER_TRACE_EXCEPTIONS=1 records every first-chance exception with its stack, flushed immediately.
+        if (Environment.GetEnvironmentVariable("GLACIER_TRACE_EXCEPTIONS") == "1")
+            AppDomain.CurrentDomain.FirstChanceException += (_, e) => WriteCrashReport("first-chance", e.Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => WriteCrashReport("AppDomain", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            WriteCrashReport("Task", e.Exception);
+            e.SetObserved();
+        };
+    }
+
+    // A crash must never vanish without a trace, and a faulty handler must not take the whole shell down.
+    // The report is written synchronously (the buffered log would be lost when the process dies), then the
+    // app keeps running and tells the user instead of closing their windows.
+    private void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
+    {
+        WriteCrashReport("UI", e.Exception);
+        e.Handled = true;
+        try { _window?.ReportUnexpectedError(e.Exception); } catch (Exception) { }
+    }
+
+    private void WriteCrashReport(string source, Exception? exception)
+    {
+        try
+        {
+            var directory = _crashDirectory ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Glacier", "logs");
+            Directory.CreateDirectory(directory);
+            File.AppendAllText(Path.Combine(directory, "crash.log"),
+                $"{DateTimeOffset.Now:O} [{source}] {exception}{Environment.NewLine}{Environment.NewLine}");
+            _services?.GetService<ILogger<App>>()?.LogCritical(exception, "Unhandled {Source} exception", source);
+        }
+        catch (Exception) { /* nothing more can be done */ }
+    }
+
+    private static readonly string? _crashDirectory = ResolveCrashDirectory();
+
+    private static string? ResolveCrashDirectory()
+    {
+        var arguments = Environment.GetCommandLineArgs();
+        var index = Array.IndexOf(arguments, "--data-dir");
+        return index >= 0 && index + 1 < arguments.Length ? Path.Combine(Path.GetFullPath(arguments[index + 1]), "logs") : null;
     }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)

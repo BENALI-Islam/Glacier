@@ -54,3 +54,7 @@ Storage measures logical bytes and exposes skipped/inaccessible entries. Missing
 Original Glacier source is MIT licensed. Local design archives, the independent browser sandbox, diagnostics, and generated packages remain on disk but are excluded from source tracking. The clean beta branch avoids the historical 445 MB reference blob while preserving the development history.
 
 See [repository cleanup](repository.md), [release notes](releases/1.0.0-beta.1.md), and [GitHub draft-release preparation](beta-release.md). No push or GitHub publication has been performed.
+
+## Known issue: real file thumbnails are switched off
+
+Photo, video and PDF thumbnails in the file icons are implemented (`ThumbnailService`) but disabled by default. With them enabled, reading the window through UI Automation while they load intermittently crashes the app with a WinUI fail-fast (`E_UNEXPECTED`, code `0x8000FFFF`), reproducible in the functional audit's Navigation section. With thumbnails off it never occurred in 8 runs. Ruled out: file type, the `Image` control (replaced by `ImageBrush`), stream lifetime (now a file cache), and visibility changes (now opacity only). Not yet found. Opt in with `GLACIER_ENABLE_THUMBNAILS=1`; diagnostics: `GLACIER_TRACE_EXCEPTIONS=1`, `GLACIER_THUMBNAIL_MODE=work-only|static`.

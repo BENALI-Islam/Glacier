@@ -191,13 +191,16 @@ public sealed class FunctionalAuditTests
             Thread.Sleep(800);
             ShowView("ViewIcons", "IconGridView");
 
-            Navigation();
-            Views();
-            FileOperations();
-            Search();
-            Storage();
-            Settings();
-            WindowAndKeys();
+            // GLACIER_AUDIT_AREAS=Navigation,Views limits a run to some sections (useful for hunting flaky crashes).
+            var areas = (Environment.GetEnvironmentVariable("GLACIER_AUDIT_AREAS") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+            bool On(string area) => areas.Length == 0 || areas.Contains(area, StringComparer.OrdinalIgnoreCase);
+            if (On("Navigation")) Navigation();
+            if (On("Views")) Views();
+            if (On("FileOperations")) FileOperations();
+            if (On("Search")) Search();
+            if (On("Storage")) Storage();
+            if (On("Settings")) Settings();
+            if (On("Window")) WindowAndKeys();
             using (var capture = Capture.Element(_window)) capture.ToFile(Path.Combine(_output, "final.png"));
         }
         finally
@@ -356,8 +359,8 @@ public sealed class FunctionalAuditTests
             Invoke("SortMenu");
             foreach (var id in new[] { "SortByName", "SortByModified", "SortBySize", "SortByKind", "SortAscending", "SortDescending" })
                 Assert.NotNull(Find(id, 3));
-            Keyboard.Type(VirtualKeyShort.ESCAPE);
-            Keyboard.Type(VirtualKeyShort.ESCAPE);
+            Invoke("SortByName"); // choosing an item closes the whole menu
+            Thread.Sleep(300);
         });
         Check("Views", "List view has clickable column headers", () =>
         {
@@ -513,8 +516,40 @@ public sealed class FunctionalAuditTests
             Keyboard.Type(VirtualKeyShort.ESCAPE);
             if (menu is null) throw new MissingFeature("Right-clicking a file shows no context menu.");
         });
-        Manual("File operations", "Drag and drop between folders and from Explorer", "needs real mouse dragging; verify by hand");
-        Manual("File operations", "Open a file in its default program", "launches an external app; verify by hand");
+        Check("File operations", "Drag a file onto a folder with the mouse", () =>
+        {
+            ShowView("ViewList", "FileListView");
+            File.WriteAllText(Path.Combine(_fixture, "drag-me.txt"), "d");
+            Invoke("ActionsMenu"); Invoke("ActionRefresh");
+            Until(() => Has("drag-me.txt"), "The new file is not listed.");
+            var source = Item("drag-me.txt")!.BoundingRectangle;
+            var target = Item("Space Folder")!.BoundingRectangle;
+            var from = new System.Drawing.Point(source.Left + 90, source.Top + source.Height / 2);
+            var to = new System.Drawing.Point(target.Left + 90, target.Top + target.Height / 2);
+            Mouse.MoveTo(from);
+            Mouse.Down(MouseButton.Left);
+            Thread.Sleep(200);
+            for (var step = 1; step <= 14; step++)
+            {
+                Mouse.MoveTo(new System.Drawing.Point(from.X + (to.X - from.X) * step / 14, from.Y + (to.Y - from.Y) * step / 14));
+                Thread.Sleep(45);
+            }
+            Thread.Sleep(350);
+            Mouse.Up(MouseButton.Left);
+            Until(() => File.Exists(Path.Combine(_fixture, "Space Folder", "drag-me.txt")), "The dropped file did not arrive in the folder.", 8);
+        }, 5000);
+        Check("File operations", "Open a file in its default program", () =>
+        {
+            ShowView("ViewList", "FileListView");
+            var before = System.Diagnostics.Process.GetProcesses().Select(process => process.Id).ToHashSet();
+            Select("alpha.txt");
+            Invoke("ActionsMenu"); Invoke("ActionOpen");
+            System.Diagnostics.Process[] started = [];
+            Until(() => (started = System.Diagnostics.Process.GetProcesses().Where(process => !before.Contains(process.Id) &&
+                !process.ProcessName.Equals("conhost", StringComparison.OrdinalIgnoreCase)).ToArray()).Length > 0,
+                "No program was started for the file.", 8);
+            foreach (var process in started) { try { process.Kill(); } catch (Exception) { } }
+        }, 5000);
     }
 
     private void Search()

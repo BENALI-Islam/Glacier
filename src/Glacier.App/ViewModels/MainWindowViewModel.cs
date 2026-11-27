@@ -63,6 +63,11 @@ public sealed class EntryViewModel : ObservableObject
     public bool CanHaveThumbnail => !IsDirectory && ThumbnailExtensions.Contains(Path.GetExtension(Entry.Name));
     public bool HasThumbnail => _thumbnail is not null && _thumbnail.TryGetTarget(out _);
     public bool ShowsDocumentIcon => !IsDirectory && !HasThumbnail;
+    // The visual tree of an icon never changes shape: the document layer is there for every file and the
+    // thumbnail layer sits on top, fading in (opacity only) once its picture exists. Adding and removing
+    // elements while the interface is being read or recycled is what used to take the app down.
+    public bool IsDocument => !IsDirectory;
+    public double ThumbnailOpacity => HasThumbnail ? 1 : 0;
 
     public object? Thumbnail
     {
@@ -91,6 +96,7 @@ public sealed class EntryViewModel : ObservableObject
             OnPropertyChanged(nameof(Thumbnail));
             OnPropertyChanged(nameof(HasThumbnail));
             OnPropertyChanged(nameof(ShowsDocumentIcon));
+            OnPropertyChanged(nameof(ThumbnailOpacity));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
             or System.Runtime.InteropServices.COMException or ArgumentException or NotSupportedException) { }

@@ -300,6 +300,11 @@ public sealed partial class MainWindow
         if (InlineFeedback.IsOpen) InlineFeedback.IsOpen = false;
     }
 
+    // Called by the application's crash handler: the shell keeps running and says what happened.
+    internal void ReportUnexpectedError(Exception exception) => DispatcherQueue.TryEnqueue(() =>
+        ShowFeedback(InfoBarSeverity.Error, "Something went wrong",
+            "Glacier recovered from an unexpected error. Details were saved to the crash log. " + exception.Message));
+
     private void OnErrorOccurred(object? sender, string message)
     {
         DispatcherQueue.TryEnqueue(() =>

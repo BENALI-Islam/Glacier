@@ -57,7 +57,13 @@ public sealed partial class MainWindow : Window
         _broker = broker;
         _registration = registration;
         InitializeComponent();
-        EntryViewModel.ThumbnailLoader ??= new Services.ThumbnailService().LoadAsync;
+        // Off by default: with thumbnails on, reading the UI through accessibility tooling intermittently fail-fasts
+        // WinUI (E_UNEXPECTED). Set GLACIER_ENABLE_THUMBNAILS=1 to try them; see docs/status.md.
+        if (Environment.GetEnvironmentVariable("GLACIER_ENABLE_THUMBNAILS") == "1")
+        {
+            _thumbnails = new Services.ThumbnailService();
+            EntryViewModel.ThumbnailLoader ??= _thumbnails.LoadAsync;
+        }
         _accessibility = Microsoft.UI.System.ThemeSettings.CreateForWindowId(AppWindow.Id);
         foreach (var list in new ListViewBase[] { FileListView, IconGridView, ColumnListView, GalleryListView })
         {
@@ -347,6 +353,7 @@ public sealed partial class MainWindow : Window
         {
             UpdateSidebarSelection();
             ClearFeedback();
+            _thumbnails?.FolderChanged();
         }
         UpdatePresentationState();
     }
@@ -738,6 +745,7 @@ public sealed partial class MainWindow : Window
             await _viewModel.SetSortAsync(key);
     }
 
+    private Services.ThumbnailService? _thumbnails;
     private readonly List<RadioMenuFlyoutItem> _sortKeyItems = [];
     private readonly List<RadioMenuFlyoutItem> _sortOrderItems = [];
 
