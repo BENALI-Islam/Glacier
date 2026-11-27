@@ -459,6 +459,16 @@ public sealed partial class MainWindow
         visual.StartAnimation("Translation", spring);
     }
 
+    private static void BringDetailsIntoView(FrameworkElement panel)
+    {
+        if (panel.ActualHeight <= 0) return;
+        panel.StartBringIntoView(new BringIntoViewOptions
+        {
+            AnimationDesired = true, VerticalAlignmentRatio = 0,
+            TargetRect = new Windows.Foundation.Rect(0, 0, Math.Max(1, panel.ActualWidth), Math.Min(560, panel.ActualHeight))
+        });
+    }
+
     private void OnDetailPanelLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: StorageVolumeViewModel volume } panel) return;
@@ -468,12 +478,14 @@ public sealed partial class MainWindow
                 DispatcherQueue.TryEnqueue(() =>
                 {
                     AnimateEntrance(panel);
-                    // On narrow windows the details open below the visible area; bring their top into view.
-                    panel.StartBringIntoView(new BringIntoViewOptions
-                    {
-                        AnimationDesired = true, VerticalAlignmentRatio = 0.12,
-                        TargetRect = new Windows.Foundation.Rect(0, 0, Math.Max(1, panel.ActualWidth), Math.Min(320, Math.Max(1, panel.ActualHeight)))
-                    });
+                    // On narrow windows the details open below the visible area. Bring them into view now and
+                    // once more after the folder rows have been laid out (they arrive a moment later).
+                    BringDetailsIntoView(panel);
+                    var settle = DispatcherQueue.CreateTimer();
+                    settle.Interval = TimeSpan.FromMilliseconds(450);
+                    settle.IsRepeating = false;
+                    settle.Tick += (timer, _) => { timer.Stop(); BringDetailsIntoView(panel); };
+                    settle.Start();
                 });
         };
         volume.PropertyChanged += handler;

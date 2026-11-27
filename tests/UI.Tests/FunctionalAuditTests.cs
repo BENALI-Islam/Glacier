@@ -230,13 +230,14 @@ public sealed class FunctionalAuditTests
     private void Navigation()
     {
         Check("Navigation", "Address bar: type a path and press Go", () => { Go(Path.Combine(_fixture, "Child")); Until(() => Has("inside.txt"), "inside.txt is not listed."); });
-        Check("Navigation", "Address bar: a wrong path does not crash", () =>
+        Check("Navigation", "A wrong path shows an error that fades by itself", () =>
         {
             SetText("AddressBox", Path.Combine(_fixture, "does-not-exist"));
             Invoke("AddressGoButton");
-            Thread.Sleep(500);
+            Until(() => Named("Couldn't complete that action") is { IsOffscreen: false }, "No error message appeared.");
+            Until(() => Named("Couldn't complete that action") is null or { IsOffscreen: true }, "The error message never went away.", 11);
             Assert.False(_app.HasExited);
-        });
+        }, 11000);
         Check("Navigation", "Double-click a folder opens it", () =>
         {
             ShowView("ViewList", "FileListView");
@@ -334,16 +335,34 @@ public sealed class FunctionalAuditTests
             Thread.Sleep(400);
             Assert.True(Item("alpha.txt")!.BoundingRectangle.Width > small, "Tiles did not grow.");
         });
-        Check("Views", "Sort the folder (by name, size, date, kind)", () =>
-        {
-            if (Named("Sort") is null && Named("Sort by") is null && Named("Name") is null)
-                throw new MissingFeature("There is no sort control in the toolbar, headers or Actions menu.");
-        });
-        Check("Views", "List view has column headers", () =>
+        Check("Views", "Sort by size using the column header", () =>
         {
             ShowView("ViewList", "FileListView");
-            if (_window.FindFirstDescendant(cf => cf.ByControlType(ControlType.Header)) is null)
-                throw new MissingFeature("List view shows no Name / Size / Modified column headers.");
+            Go(_fixture);
+            var order = () => Items("FileListView").Select(item => item.FindFirstDescendant(cf => cf.ByControlType(ControlType.Text))?.Name ?? item.Name).ToArray();
+            var byName = order();
+            Invoke("SortHeaderSize");
+            Thread.Sleep(500);
+            var bySize = order();
+            Assert.NotEqual(byName, bySize);
+            Invoke("SortHeaderSize");
+            Thread.Sleep(500);
+            Assert.NotEqual(bySize, order());
+            Invoke("SortHeaderName");
+        });
+        Check("Views", "Sort by menu (Actions) offers name, date, size, kind", () =>
+        {
+            Invoke("ActionsMenu");
+            Invoke("SortMenu");
+            foreach (var id in new[] { "SortByName", "SortByModified", "SortBySize", "SortByKind", "SortAscending", "SortDescending" })
+                Assert.NotNull(Find(id, 3));
+            Keyboard.Type(VirtualKeyShort.ESCAPE);
+            Keyboard.Type(VirtualKeyShort.ESCAPE);
+        });
+        Check("Views", "List view has clickable column headers", () =>
+        {
+            ShowView("ViewList", "FileListView");
+            foreach (var id in new[] { "SortHeaderName", "SortHeaderModified", "SortHeaderSize", "SortHeaderKind" }) Find(id, 2);
         });
     }
 
@@ -457,10 +476,13 @@ public sealed class FunctionalAuditTests
         {
             ShowView("ViewList", "FileListView");
             Select("alpha.txt");
-            Invoke("ActionsMenu");
-            InvokeName("Tags");
-            InvokeName("Red");
-            Thread.Sleep(300);
+            var tags = FindName("Tags");
+            if (tags.Patterns.ExpandCollapse.IsSupported) tags.Patterns.ExpandCollapse.Pattern.Expand(); else tags.Click();
+            Thread.Sleep(500);
+            var red = _automation.GetDesktop().FindFirstDescendant(cf => cf.ByName("Red").And(cf.ByControlType(ControlType.MenuItem)))
+                ?? throw new MissingFeature("The Tags menu has no Red item.");
+            Click(red);
+            Thread.Sleep(400);
             Assert.False(_app.HasExited);
         });
         Check("File operations", "Progress panel for a transfer", () =>
@@ -473,6 +495,14 @@ public sealed class FunctionalAuditTests
             Invoke("HideFileOperations");
             Until(() => !Shown(Now("FileOperationPanel")), "The panel did not hide.");
         }, 3000);
+        Check("File operations", "Progress panel hides itself after success", () =>
+        {
+            ShowView("ViewList", "FileListView");
+            Select("photo.png");
+            Invoke("ActionsMenu"); Invoke("ActionDuplicate");
+            Until(() => Shown(Now("FileOperationPanel")), "The progress panel did not appear.");
+            Until(() => !Shown(Now("FileOperationPanel")), "The panel stayed on screen.", 9);
+        }, 9000);
         Check("File operations", "Right-click context menu on a file", () =>
         {
             ShowView("ViewList", "FileListView");
