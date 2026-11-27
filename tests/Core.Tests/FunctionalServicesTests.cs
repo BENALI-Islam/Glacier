@@ -82,6 +82,24 @@ public sealed class FunctionalServicesTests : IDisposable
     }
 
     [Fact]
+    public async Task UndoPutsTrashedItemsBackFromTheRecycleBin()
+    {
+        var operations = new LocalFileOperations();
+        var file = Path.Combine(_root, "restore-me.txt");
+        var folder = Path.Combine(_root, "restore-folder");
+        File.WriteAllText(file, "keep me");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "inner.txt"), "inner");
+        var result = await operations.TrashAsync([new FsPath(file), new FsPath(folder)], new Progress<OpProgress>());
+        Assert.True(result.Succeeded);
+        if (File.Exists(file)) return; // this volume has no Recycle Bin (items were not moved); nothing to restore
+        Assert.False(Directory.Exists(folder));
+        await operations.UndoLastAsync();
+        Assert.Equal("keep me", File.ReadAllText(file));
+        Assert.Equal("inner", File.ReadAllText(Path.Combine(folder, "inner.txt")));
+    }
+
+    [Fact]
     public async Task SettingsAndTagsRoundTrip()
     {
         var settingsStore = new JsonSettingsStore(_root);

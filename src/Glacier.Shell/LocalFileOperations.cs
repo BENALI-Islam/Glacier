@@ -33,6 +33,8 @@ public sealed class LocalFileOperations : IFileOperations
     {
         var paths = src.Select(item => Path.GetFullPath(item.Value)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var errors = new List<string>();
+        var trashed = new List<string>();
+        var startedAt = DateTime.UtcNow;
         await _operationGate.WaitAsync(ct);
         try
         {
@@ -63,6 +65,7 @@ public sealed class LocalFileOperations : IFileOperations
                                 UICancelOption.ThrowException);
                         }
                     }, ct);
+                    if (!Directory.Exists(path) && !File.Exists(path)) trashed.Add(path);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
                 {
@@ -72,6 +75,9 @@ public sealed class LocalFileOperations : IFileOperations
                 }
             }
 
+            // Undo puts the items back from the Recycle Bin (only those that really left their folder).
+            if (trashed.Count > 0)
+                _undo.Push(_ => RecycleBin.RestoreAsync(trashed.ToArray(), startedAt));
             progress.Report(new OpProgress(paths.Length, paths.Length, null));
             return new OpResult(errors.Count == 0, false, errors);
         }
