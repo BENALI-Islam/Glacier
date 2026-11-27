@@ -97,6 +97,11 @@ If shell restoration fails, do not reinstall repeatedly. Record `%LOCALAPPDATA%\
 4. Create, rename and delete files in Explorer and confirm search reflects them within a few seconds.
 5. Close and reopen Glacier and confirm search works at once.
 
+### Selection and tags
+1. In every view (Icons, List, Columns, Gallery) click a file, then a folder: each click must highlight and select exactly that item (the status bar says 1 selected). Ctrl-click and Shift-click extend the selection; clicking empty space clears it.
+2. With an item selected, use the toolbar Tags button to pick a colour. A coloured dot appears on its icon in every view; choose Clear tags to remove it. The sidebar tag entries filter the current folder.
+3. Drag a selected file onto a folder row and release; it must move (same drive) or copy (other drive).
+
 ### Sorting and icons
 1. Click the Name, Modified, Size and Kind headers in List view (a second click flips direction); use **Actions > Sort by** in the other views. Folders must stay on top and the choice must survive a restart. Names such as file2 and file10 sort naturally.
 2. Check the file icons in Icons, List and Gallery views in light and dark themes: white page, folded corner, tinted type mark, no overlap between glyph and extension. Shortcuts show the small arrow. Desktop, Documents, Downloads, Pictures, Music and Videos folders show an emblem.
