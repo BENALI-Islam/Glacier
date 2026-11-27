@@ -67,6 +67,17 @@ public sealed class ElevatedMftProvider(string helperPath, string workDirectory,
     private readonly Dictionary<string, TaskCompletionSource<string?>> _waiting = new(StringComparer.OrdinalIgnoreCase);
     private bool _running, _declined;
 
+    // The elevation step is invisible to the user, so every outcome is written to mft.log for diagnosis.
+    private void Log(string message)
+    {
+        try
+        {
+            Directory.CreateDirectory(workDirectory);
+            File.AppendAllText(Path.Combine(workDirectory, "mft.log"), $"{DateTimeOffset.Now:O} {message}{Environment.NewLine}");
+        }
+        catch (Exception) { }
+    }
+
     public Task<string?> GetSnapshotAsync(string root, CancellationToken ct)
     {
         if (!enabled() || _declined || !OperatingSystem.IsWindows() || !File.Exists(helperPath) ||
@@ -98,7 +109,7 @@ public sealed class ElevatedMftProvider(string helperPath, string workDirectory,
             lock (_gate) { batch = new(_waiting, StringComparer.OrdinalIgnoreCase); _waiting.Clear(); }
             if (batch.Count > 0) await RunHelperAsync(batch).ConfigureAwait(false);
         }
-        catch (Exception) { /* callers fall back to scanning */ }
+        catch (Exception ex) { Log("helper batch failed: " + ex); /* callers fall back to scanning */ }
         finally
         {
             bool more;
@@ -126,9 +137,11 @@ public sealed class ElevatedMftProvider(string helperPath, string workDirectory,
             start.ArgumentList.Add("--parent");
             start.ArgumentList.Add(Environment.ProcessId.ToString());
             Process? process;
+            Log($"starting {helperPath} for {string.Join(", ", batch.Keys)}");
             try { process = Process.Start(start); }
             catch (Win32Exception ex) when (ex.NativeErrorCode == 1223) // the user declined the prompt
             {
+                Log("administrator prompt declined; scanning folders instead");
                 _declined = true;
                 foreach (var source in batch.Values) source.TrySetResult(null);
                 return;
@@ -136,6 +149,7 @@ public sealed class ElevatedMftProvider(string helperPath, string workDirectory,
             if (process is null) { foreach (var source in batch.Values) source.TrySetResult(null); return; }
             using (process)
             {
+                Log("helper started, waiting for snapshots");
                 var pending = new HashSet<string>(batch.Keys, StringComparer.OrdinalIgnoreCase);
                 while (pending.Count > 0)
                 {
@@ -145,6 +159,7 @@ public sealed class ElevatedMftProvider(string helperPath, string workDirectory,
                         var failed = File.Exists(Path.ChangeExtension(file, ".err"));
                         if (File.Exists(file) || failed)
                         {
+                            Log(failed ? $"helper could not read {root}: {File.ReadAllLines(Path.ChangeExtension(file, ".err")).FirstOrDefault()}" : $"snapshot ready for {root}");
                             batch[root].TrySetResult(failed ? null : file);
                             pending.Remove(root);
                         }
@@ -156,6 +171,7 @@ public sealed class ElevatedMftProvider(string helperPath, string workDirectory,
                 {
                     var file = Path.Combine(directory, char.ToUpperInvariant(root[0]) + ".gmf");
                     batch[root].TrySetResult(File.Exists(file) ? file : null);
+                    if (!File.Exists(file)) Log($"helper exited without a snapshot for {root}");
                 }
             }
         }
