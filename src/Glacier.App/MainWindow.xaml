@@ -14,6 +14,10 @@
     <Path Data="M5.5,1 L21.5,1 L28.5,8 L28.5,29 Q28.5,31 26.5,31 L5.5,31 Q3.5,31 3.5,29 L3.5,3 Q3.5,1 5.5,1 Z" Stroke="#30000000" StrokeThickness="0.6"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F0F1F4" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
     <Path Data="M21.5,1 L21.5,6 Q21.5,8 23.5,8 L28.5,8 Z" Stroke="#30000000" StrokeThickness="0.6" StrokeLineJoin="Round"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#D5D8DE" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
     <FontIcon Glyph="{Binding FileIcon.Glyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="9" Foreground="{Binding FileIcon.Color}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8.5,0,0"/>
+    <Grid Visibility="{Binding IsShortcut, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="4.2,0,0,3" Width="9.5" Height="9.5">
+     <Ellipse Fill="#FFFFFF" Stroke="#44000000" StrokeThickness="0.5"/>
+     <Path Data="M2.8,6.7 L6.7,2.8 M3.6,2.8 L6.7,2.8 L6.7,5.9" Stroke="#1C1C1E" StrokeThickness="0.9" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+    </Grid>
     <TextBlock Text="{Binding FileIcon.Label}" FontFamily="{StaticResource GlacierFont}" FontSize="5.4" FontWeight="SemiBold" CharacterSpacing="70" Foreground="{Binding FileIcon.Color}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3.6"/>
    </Grid>
    <Grid Opacity="{Binding ThumbnailOpacity}" IsHitTestVisible="False" AutomationProperties.AccessibilityView="Raw">

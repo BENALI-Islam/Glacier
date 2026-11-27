@@ -67,6 +67,8 @@ public sealed class EntryViewModel : ObservableObject
     // thumbnail layer sits on top, fading in (opacity only) once its picture exists. Adding and removing
     // elements while the interface is being read or recycled is what used to take the app down.
     public bool IsDocument => !IsDirectory;
+    // Shortcuts get the alias arrow Finder puts on aliases, drawn inside the page.
+    public bool IsShortcut => !IsDirectory && Path.GetExtension(Entry.Name).ToLowerInvariant() is ".lnk" or ".url";
     public double ThumbnailOpacity => HasThumbnail ? 1 : 0;
 
     public object? Thumbnail

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage;
+using Windows.Graphics.Imaging;
 using Windows.Storage.FileProperties;
 using Windows.Storage.Streams;
 
@@ -19,6 +20,7 @@ internal sealed class ThumbnailService
     private readonly SemaphoreSlim _gate = new(3);
     private readonly Dictionary<string, BitmapImage> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<string> _order = new();
+    private readonly Dictionary<string, SoftwareBitmapSource> _softCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _directory;
     private int _generation;
 
@@ -52,6 +54,13 @@ internal sealed class ThumbnailService
             // Diagnostic modes (GLACIER_THUMBNAIL_MODE): "work-only" produces thumbnails but shows none;
             // "static" shows one fixed picture without touching the shell thumbnail API.
             var mode = Environment.GetEnvironmentVariable("GLACIER_THUMBNAIL_MODE");
+            if (mode == "softbitmap")
+            {
+                var made = await ProduceSoftwareBitmapAsync(path);
+                if (made is null) return null;
+                _softCache[key] = made;
+                return made;
+            }
             if (mode == "static")
             {
                 var any = Environment.GetEnvironmentVariable("GLACIER_THUMBNAIL_STATIC");
@@ -71,6 +80,18 @@ internal sealed class ThumbnailService
             return null;
         }
         finally { _gate.Release(); }
+    }
+
+    private static async Task<SoftwareBitmapSource?> ProduceSoftwareBitmapAsync(string path)
+    {
+        var file = await StorageFile.GetFileFromPathAsync(path);
+        using var thumbnail = await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 192, ThumbnailOptions.UseCurrentScale);
+        if (thumbnail is null || thumbnail.Type != ThumbnailType.Image || thumbnail.Size == 0) return null;
+        var decoder = await BitmapDecoder.CreateAsync(thumbnail);
+        using var bitmap = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied);
+        var source = new SoftwareBitmapSource();
+        await source.SetBitmapAsync(bitmap);
+        return source;
     }
 
     private static async Task<bool> ProduceAsync(string path, string target)

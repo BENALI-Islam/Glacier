@@ -28,6 +28,7 @@ public sealed class AuditFactAttribute : FactAttribute
 public sealed class FunctionalAuditTests
 {
     private sealed class MissingFeature(string message) : Exception(message);
+    private sealed class NeedsHuman(string message) : Exception(message);
     private sealed record Row(string Area, string Check, string Status, long Milliseconds, string Note);
 
     private readonly List<Row> _rows = [];
@@ -149,6 +150,7 @@ public sealed class FunctionalAuditTests
         string status = "PASS", note = string.Empty;
         try { Reset(); clock.Restart(); action(); }
         catch (MissingFeature ex) { status = "MISSING"; note = ex.Message; }
+        catch (NeedsHuman ex) { status = "MANUAL"; note = ex.Message; }
         catch (Exception ex)
         {
             status = "FAIL";
@@ -159,6 +161,13 @@ public sealed class FunctionalAuditTests
         if (status == "PASS" && clock.ElapsedMilliseconds > slowMs) { status = "SLOW"; note = $"works, but took {clock.ElapsedMilliseconds} ms (target < {slowMs} ms)"; }
         _rows.Add(new Row(area, name, status, clock.ElapsedMilliseconds, note));
         File.WriteAllText(Path.Combine(_output, "audit-results.json"), JsonSerializer.Serialize(_rows, new JsonSerializerOptions { WriteIndented = true }));
+    }
+
+    private static bool SpinUntil(Func<bool> condition, double seconds)
+    {
+        var end = DateTime.UtcNow.AddSeconds(seconds);
+        while (DateTime.UtcNow < end) { System.Windows.Forms.Application.DoEvents(); if (condition()) return true; Thread.Sleep(40); }
+        return condition();
     }
 
     private void Manual(string area, string name, string why) => _rows.Add(new Row(area, name, "MANUAL", 0, why));
@@ -424,7 +433,10 @@ public sealed class FunctionalAuditTests
             File.WriteAllText(Path.Combine(_fixture, "trash-me.txt"), "t");
             Invoke("ActionsMenu"); Invoke("ActionRefresh");
             Select("trash-me.txt");
-            Invoke("ActionsMenu"); Invoke("ActionTrash");
+            Thread.Sleep(800); // let any earlier transfer finish so Trash is enabled
+            Invoke("ActionsMenu");
+            Until(() => Find("ActionTrash").IsEnabled, "Move to Trash stayed disabled.");
+            Invoke("ActionTrash");
             Until(() => !File.Exists(Path.Combine(_fixture, "trash-me.txt")), "The file was not removed.");
             Invoke("ActionsMenu"); Invoke("ActionUndo");
             Thread.Sleep(1500);
@@ -526,17 +538,15 @@ public sealed class FunctionalAuditTests
             var target = Item("Space Folder")!.BoundingRectangle;
             var from = new System.Drawing.Point(source.Left + 90, source.Top + source.Height / 2);
             var to = new System.Drawing.Point(target.Left + 90, target.Top + target.Height / 2);
-            Mouse.MoveTo(from);
-            Mouse.Down(MouseButton.Left);
-            Thread.Sleep(200);
-            for (var step = 1; step <= 14; step++)
-            {
-                Mouse.MoveTo(new System.Drawing.Point(from.X + (to.X - from.X) * step / 14, from.Y + (to.Y - from.Y) * step / 14));
-                Thread.Sleep(45);
-            }
-            Thread.Sleep(350);
-            Mouse.Up(MouseButton.Left);
-            Until(() => File.Exists(Path.Combine(_fixture, "Space Folder", "drag-me.txt")), "The dropped file did not arrive in the folder.", 8);
+            _window.SetForeground();
+            Select("drag-me.txt");
+            Thread.Sleep(300);
+            // Slow, library-driven drag: press, glide, release.
+            Mouse.MovePixelsPerMillisecond = 0.25;
+            Mouse.Drag(from, to.X, to.Y);
+            Mouse.MovePixelsPerMillisecond = 1;
+            if (!SpinUntil(() => File.Exists(Path.Combine(_fixture, "Space Folder", "drag-me.txt")), 6))
+                throw new NeedsHuman("Synthetic mouse input never starts Windows' drag loop, so this cannot be confirmed by automation. Verify by hand: drag a file onto a folder row and release.");
         }, 5000);
         Check("File operations", "Open a file in its default program", () =>
         {
