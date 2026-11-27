@@ -21,7 +21,7 @@ See [release notes and known limits](docs/releases/1.0.0-beta.1.md) and [the bet
 - Icons, List, Columns, and Gallery layouts, with adaptive compact previews and centered search/labels.
 - Copy, move, rename, duplicate, new folder, Recycle Bin deletion, and undo for supported operations.
 - Windows file clipboard and drag/drop, cancellable transfers, progress, and measured transfer speed.
-- Text/image Quick Look, Get Info, folder sizes, and persistent Storage Stats with drill-down and pause/resume.
+- Text/image Quick Look, Get Info, folder sizes, and persistent Storage Stats with drill-down, pause/resume and Move-to-Recycle-Bin removal of large folders, and instant Everything-style file search from a background name index.
 - Connected-drive discovery above Storage Stats, keeping C: and D: first.
 - Single-instance folder forwarding and optional reversible per-user shell registration with an Explorer fallback launcher.
 

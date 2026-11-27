@@ -450,7 +450,7 @@
                                                 <ListView.ItemTemplate>
                                                     <DataTemplate>
                                                         <Grid Padding="6,8" ColumnSpacing="12">
-                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="26" /><ColumnDefinition Width="*" /><ColumnDefinition Width="82" /><ColumnDefinition Width="18" /></Grid.ColumnDefinitions>
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="26" /><ColumnDefinition Width="*" /><ColumnDefinition Width="82" /><ColumnDefinition Width="18" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                                             <FontIcon Glyph="{Binding Glyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="22" Foreground="{ThemeResource FolderBrush}" />
                                                             <StackPanel Grid.Column="1" Spacing="4">
                                                                 <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
@@ -459,6 +459,13 @@
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="2" Text="{Binding SizeText}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" />
                                                             <FontIcon Grid.Column="3" Glyph="&#xE76C;" FontFamily="{StaticResource SystemIconFont}" FontSize="11" Opacity="0.6" Visibility="{Binding CanOpen, Converter={StaticResource BoolVisibility}}" />
+                                                            <Button Grid.Column="4" Style="{StaticResource QuietButtonStyle}" Click="OnStorageRemoveClicked"
+                                                                    Visibility="{Binding CanRemove, Converter={StaticResource BoolVisibility}}"
+                                                                    MinHeight="30" MinWidth="30" Padding="6" VerticalAlignment="Center"
+                                                                    ToolTipService.ToolTip="Move to Recycle Bin" AutomationProperties.Name="Move folder to Recycle Bin"
+                                                                    AutomationProperties.AutomationId="StorageRemoveFolder">
+                                                                <FontIcon Glyph="&#xE74D;" FontFamily="{StaticResource SystemIconFont}" FontSize="14" />
+                                                            </Button>
                                                         </Grid>
                                                     </DataTemplate>
                                                 </ListView.ItemTemplate>

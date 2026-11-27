@@ -6,6 +6,8 @@ namespace Glacier.Indexing;
 
 public sealed class LocalSizeService : ISizeService
 {
+    private const int MaximumCacheEntries = 256;
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromSeconds(10);
     private readonly ConcurrentDictionary<string, CacheEntry> _cache =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -14,36 +16,51 @@ public sealed class LocalSizeService : ISizeService
         ct.ThrowIfCancellationRequested();
         var fullPath = Path.GetFullPath(path.Value);
         if (_cache.TryGetValue(fullPath, out var cached) &&
-            DateTimeOffset.UtcNow - cached.CreatedAt < TimeSpan.FromSeconds(10))
+            DateTimeOffset.UtcNow - cached.CreatedAt < CacheLifetime)
         {
             return cached.Value;
         }
 
-        var value = await Task.Run(() => Measure(fullPath, mode, ct), ct);
-        _cache[fullPath] = new CacheEntry(value, DateTimeOffset.UtcNow);
+        var value = await Task.Run(() => Measure(fullPath, mode, ct), ct).ConfigureAwait(false);
+        Remember(fullPath, value);
         return value;
+    }
+
+    // The cache used to grow without limit for the lifetime of the app.
+    private void Remember(string path, SizeInfo value)
+    {
+        if (_cache.Count >= MaximumCacheEntries)
+        {
+            var now = DateTimeOffset.UtcNow;
+            foreach (var (key, entry) in _cache)
+                if (now - entry.CreatedAt >= CacheLifetime) _cache.TryRemove(key, out _);
+            if (_cache.Count >= MaximumCacheEntries) _cache.Clear();
+        }
+        _cache[path] = new CacheEntry(value, DateTimeOffset.UtcNow);
     }
 
     public IObservable<SizeUpdate> Watch(FsPath path) => new EmptyObservable<SizeUpdate>();
 
-    public async Task<IReadOnlyList<DiskNode>> GetTreeAsync(FsPath root, int depth, int topN)
+    public Task<IReadOnlyList<DiskNode>> GetTreeAsync(FsPath root, int depth, int topN)
     {
         var fullPath = Path.GetFullPath(root.Value);
-        return await Task.Run<IReadOnlyList<DiskNode>>(() =>
+        return Task.Run<IReadOnlyList<DiskNode>>(() =>
         {
-            if (!Directory.Exists(fullPath))
-                return [];
-            var nodes = new List<DiskNode>();
-            foreach (var path in SafeEnumerateDirectories(fullPath))
-            {
-                var size = Measure(path, SizeMode.Logical);
-                IReadOnlyList<DiskNode> children = depth > 1
-                    ? GetTreeAsync(new FsPath(path), depth - 1, topN).GetAwaiter().GetResult()
-                    : [];
-                nodes.Add(new DiskNode(new FsPath(path), Path.GetFileName(path), size, children));
-            }
-            return nodes.OrderByDescending(node => node.Size.Bytes).Take(Math.Max(1, topN)).ToArray();
+            using var background = BackgroundMode.Enter();
+            return Directory.Exists(fullPath) ? BuildTree(fullPath, depth, Math.Max(1, topN)) : [];
         });
+    }
+
+    private static IReadOnlyList<DiskNode> BuildTree(string path, int depth, int topN)
+    {
+        var nodes = new List<(string Path, SizeInfo Size)>();
+        var tally = DirectoryTally.Read(path);
+        foreach (var child in tally.Directories ?? [])
+            nodes.Add((child, Measure(child, SizeMode.Logical)));
+        return nodes.OrderByDescending(node => node.Size.Bytes).Take(topN)
+            .Select(node => new DiskNode(new FsPath(node.Path), Path.GetFileName(node.Path), node.Size,
+                depth > 1 ? BuildTree(node.Path, depth - 1, topN) : []))
+            .ToArray();
     }
 
     private static SizeInfo Measure(string path, SizeMode mode, CancellationToken ct = default)
@@ -71,68 +88,21 @@ public sealed class LocalSizeService : ISizeService
         var pending = new Stack<string>();
         pending.Push(path);
 
-        while (pending.Count > 0)
+        // Iterative walk (no recursion limit on deep trees) over the shared allocation-light reader.
+        while (pending.TryPop(out var current))
         {
             ct.ThrowIfCancellationRequested();
-            var current = pending.Pop();
-            IEnumerable<string> entries;
-            try
-            {
-                entries = Directory.EnumerateFileSystemEntries(current);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                partial = true;
-                continue;
-            }
-
-            using var enumerator = entries.GetEnumerator();
-            while (true)
-            {
-                ct.ThrowIfCancellationRequested();
-                string entry;
-                try
-                {
-                    if (!enumerator.MoveNext())
-                        break;
-                    entry = enumerator.Current;
-                    var attributes = File.GetAttributes(entry);
-                    if ((attributes & FileAttributes.ReparsePoint) != 0)
-                        continue;
-                    if ((attributes & FileAttributes.Directory) != 0)
-                    {
-                        directories++;
-                        pending.Push(entry);
-                    }
-                    else
-                    {
-                        files++;
-                        bytes += new FileInfo(entry).Length;
-                    }
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    partial = true;
-                    // An enumeration failure can leave its enumerator unusable.
-                    break;
-                }
-            }
+            var tally = DirectoryTally.Read(current, ct);
+            if (tally.Errors > 0 || tally.Missing) partial = true;
+            bytes += tally.DirectBytes;
+            files += tally.Files;
+            if (tally.Directories is not { } children) continue;
+            directories += children.Count;
+            foreach (var child in children) pending.Push(child);
         }
 
         _ = mode;
         return new SizeInfo(bytes, files, directories, partial ? SizeState.Partial : SizeState.Complete);
-    }
-
-    private static IEnumerable<string> SafeEnumerateDirectories(string path)
-    {
-        try
-        {
-            return Directory.EnumerateDirectories(path).ToArray();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return [];
-        }
     }
 
     private sealed record CacheEntry(SizeInfo Value, DateTimeOffset CreatedAt);

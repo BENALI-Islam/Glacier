@@ -54,7 +54,8 @@ public sealed record StorageVolume(
 public sealed record StorageFolder(string Path, string Name, long Bytes, long FileCount,
     long DirectFileBytes, IReadOnlyDictionary<string, long> Categories,
     IReadOnlyDictionary<string, long> DirectFileCategories,
-    int SkippedEntries, IReadOnlyList<StorageFolder> Children);
+    int SkippedEntries, IReadOnlyList<StorageFolder> Children,
+    int OmittedChildren = 0, long OmittedBytes = 0);
 public sealed record StorageScanProgress(long Files, long Bytes, string CurrentPath);
 public enum StorageIndexState { Scanning, Updating, Ready, Paused, Unavailable, Error }
 public sealed record IndexedStorageVolume(StorageVolume Volume, StorageIndexState State,

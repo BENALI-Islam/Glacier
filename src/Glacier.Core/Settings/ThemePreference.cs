@@ -22,6 +22,8 @@ public sealed class GlacierSettings
     public bool ShowStatusBar { get; set; } = true;
     public bool UseSizeOnDisk { get; set; } = true;
     public int IconSize { get; set; } = 72;
+    // Read NTFS file tables with administrator permission (asked once per drive build) for instant indexing.
+    public bool FastIndexing { get; set; } = true;
 }
 
 /// <summary>Shared appearance preference, independent of any UI framework.</summary>

@@ -426,6 +426,25 @@ public sealed partial class MainWindow : Window
             FindDataContext<StorageVolumeViewModel>(sender as DependencyObject)?.OpenFolder(row.Folder);
     }
 
+    private async void OnStorageRemoveClicked(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not StorageFolderRow { Folder: { } folder } || _dialogOpen) return;
+        if (Glacier.Indexing.StoragePathSafety.IsProtected(folder.Path, out var reason))
+        {
+            OnErrorOccurred(this, reason);
+            return;
+        }
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(DialogText($"Move \"{folder.Name}\" to the Recycle Bin?"));
+        panel.Children.Add(DialogText(folder.Path, "MetadataTextStyle"));
+        panel.Children.Add(DialogText($"{EntryViewModel.FormatSize(folder.Bytes)} · {folder.FileCount:N0} files. " +
+            "You can restore it from the Recycle Bin. If it is larger than the Recycle Bin's size limit, " +
+            "Windows may delete it permanently instead.", "MetadataTextStyle"));
+        var dialog = CreateDialog("Remove folder", panel, "Move to Recycle Bin", "StorageRemoveDialog");
+        if (await ShowDialogAsync(dialog) != ContentDialogResult.Primary) return;
+        await _viewModel.TrashStorageFolderAsync(folder.Path);
+    }
+
     private void OnStorageUpClicked(object sender, RoutedEventArgs e) =>
         FindDataContext<StorageVolumeViewModel>(sender as DependencyObject)?.GoUp();
     private void OnStorageCollapseClicked(object sender, RoutedEventArgs e) =>

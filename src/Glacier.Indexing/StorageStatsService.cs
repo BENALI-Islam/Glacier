@@ -7,17 +7,6 @@ public sealed class StorageStatsService : IStorageStatsService
 {
     private static readonly TimeSpan CategoryScanBudget = TimeSpan.FromSeconds(5);
     private const int MaximumScannedFiles = 100_000;
-    private static readonly HashSet<string> ImageExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff", ".heic", ".raw" };
-    private static readonly HashSet<string> VideoExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".mkv", ".mov", ".avi", ".wmv", ".webm", ".m4v" };
-    private static readonly HashSet<string> AudioExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".mp3", ".wav", ".flac", ".aac", ".m4a", ".ogg", ".wma" };
-    private static readonly HashSet<string> DocumentExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".txt", ".md", ".rtf", ".csv", ".json", ".xml" };
-    private static readonly HashSet<string> ArchiveExtensions =
-        new(StringComparer.OrdinalIgnoreCase) { ".zip", ".7z", ".rar", ".tar", ".gz", ".iso" };
-
     private readonly SemaphoreSlim _gate = new(1, 1);
     private IReadOnlyList<StorageVolume>? _cache;
     private DateTimeOffset _cacheTime;
@@ -100,80 +89,33 @@ public sealed class StorageStatsService : IStorageStatsService
 
     private static void ScanUserFiles(string profile, CategoryTotals totals, CancellationToken ct)
     {
+        using var background = BackgroundMode.Enter();
         var started = System.Diagnostics.Stopwatch.StartNew();
-        var scannedFiles = 0;
+        long scannedFiles = 0;
         var pending = new Stack<string>();
         pending.Push(profile);
-        while (pending.Count > 0)
+        while (pending.TryPop(out var directory))
         {
             ct.ThrowIfCancellationRequested();
             if (started.Elapsed >= CategoryScanBudget || scannedFiles >= MaximumScannedFiles)
                 return;
-            var directory = pending.Pop();
-            IEnumerable<string> entries;
-            try
+            var tally = DirectoryTally.Read(directory, ct);
+            scannedFiles += tally.Files;
+            totals.Images += tally.Direct[0];
+            totals.Video += tally.Direct[1];
+            totals.Audio += tally.Direct[2];
+            totals.Documents += tally.Direct[3];
+            totals.Archives += tally.Direct[4];
+            totals.Other += tally.Direct[5];
+            if (tally.Directories is null) continue;
+            foreach (var child in tally.Directories)
             {
-                entries = Directory.EnumerateFileSystemEntries(directory);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                continue;
-            }
-
-            using var enumerator = entries.GetEnumerator();
-            while (true)
-            {
-                ct.ThrowIfCancellationRequested();
-                if (started.Elapsed >= CategoryScanBudget || scannedFiles >= MaximumScannedFiles)
-                    return;
-                string path;
-                FileAttributes attributes;
+                // Hidden and system folders (AppData caches, etc.) are not user content.
                 try
                 {
-                    if (!enumerator.MoveNext())
-                        break;
-                    path = enumerator.Current;
-                    attributes = File.GetAttributes(path);
+                    if ((File.GetAttributes(child) & (FileAttributes.Hidden | FileAttributes.System)) == 0) pending.Push(child);
                 }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    continue;
-                }
-
-                if ((attributes & FileAttributes.ReparsePoint) != 0)
-                    continue;
-                if ((attributes & FileAttributes.Directory) != 0)
-                {
-                    if ((attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0)
-                        continue;
-                    pending.Push(path);
-                    continue;
-                }
-
-                long size;
-                try
-                {
-                    size = new FileInfo(path).Length;
-                    scannedFiles++;
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                {
-                    continue;
-                }
-
-                var extension = Path.GetExtension(path);
-                if (ImageExtensions.Contains(extension))
-                    totals.Images += size;
-                else if (VideoExtensions.Contains(extension))
-                    totals.Video += size;
-                else if (AudioExtensions.Contains(extension))
-                    totals.Audio += size;
-                else if (DocumentExtensions.Contains(extension))
-                    totals.Documents += size;
-                else if (ArchiveExtensions.Contains(extension))
-                    totals.Archives += size;
-                else
-                    totals.Other += size;
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         }
     }
@@ -191,9 +133,12 @@ public sealed class StorageStatsService : IStorageStatsService
         IProgress<StorageScanProgress>? progress = null, CancellationToken ct = default) =>
         Task.Run(() => ScanFolder(Path.GetFullPath(path), progress, ct), ct);
 
+    private static readonly string[] StorageCategoriesNames = StorageCategories.Names;
+
     private static StorageFolder ScanFolder(string path, IProgress<StorageScanProgress>? progress,
         CancellationToken ct)
     {
+        using var background = BackgroundMode.Enter();
         var rootInfo = new DirectoryInfo(path);
         if (!rootInfo.Exists)
             throw new DirectoryNotFoundException($"The folder '{path}' is unavailable.");
@@ -210,48 +155,23 @@ public sealed class StorageStatsService : IStorageStatsService
         {
             ct.ThrowIfCancellationRequested();
             visited.Add(node);
-            try
+            var tally = DirectoryTally.Read(node.Path, ct);
+            node.Skipped += tally.Links + tally.Errors + (tally.Missing ? 1 : 0);
+            for (var index = 0; index < tally.Direct.Length; index++)
+                if (tally.Direct[index] != 0) node.Direct[StorageCategoriesNames[index]] = tally.Direct[index];
+            node.Files += tally.Files;
+            files += tally.Files;
+            bytes += tally.DirectBytes;
+            foreach (var childPath in tally.Directories ?? [])
             {
-                foreach (var entry in new DirectoryInfo(node.Path).EnumerateFileSystemInfos())
-                {
-                    ct.ThrowIfCancellationRequested();
-                    try
-                    {
-                        if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
-                        {
-                            node.Skipped++;
-                            continue;
-                        }
-                        if (entry is DirectoryInfo)
-                        {
-                            var child = new ScanNode(entry.FullName);
-                            node.Children.Add(child);
-                            pending.Push(child);
-                        }
-                        else if (entry is FileInfo file)
-                        {
-                            var size = file.Length;
-                            var category = CategoryFor(file.Extension);
-                            node.Direct[category] = node.Direct.GetValueOrDefault(category) + size;
-                            node.Files++;
-                            files++;
-                            bytes += size;
-                        }
-                    }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    {
-                        node.Skipped++;
-                    }
-                    if (reportTimer.ElapsedMilliseconds >= 200)
-                    {
-                        progress?.Report(new StorageScanProgress(files, bytes, node.Path));
-                        reportTimer.Restart();
-                    }
-                }
+                var child = new ScanNode(childPath);
+                node.Children.Add(child);
+                pending.Push(child);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            if (reportTimer.ElapsedMilliseconds >= 200)
             {
-                node.Skipped++;
+                progress?.Report(new StorageScanProgress(files, bytes, node.Path));
+                reportTimer.Restart();
             }
         }
 
@@ -277,13 +197,6 @@ public sealed class StorageStatsService : IStorageStatsService
         progress?.Report(new StorageScanProgress(files, bytes, path));
         return root.Result!;
     }
-
-    private static string CategoryFor(string extension) =>
-        ImageExtensions.Contains(extension) ? "Images" :
-        VideoExtensions.Contains(extension) ? "Video" :
-        AudioExtensions.Contains(extension) ? "Audio" :
-        DocumentExtensions.Contains(extension) ? "Documents" :
-        ArchiveExtensions.Contains(extension) ? "Archives" : "Other files";
 
     private sealed class ScanNode(string path)
     {

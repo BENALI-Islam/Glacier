@@ -13,5 +13,6 @@
   <ItemGroup>
     <ProjectReference Include="../Glacier.Core/Glacier.Core.csproj" />
     <ProjectReference Include="../Glacier.Registration/Glacier.Registration.csproj" />
+    <ProjectReference Include="../Glacier.Indexing/Glacier.Indexing.csproj" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,9 @@
+using Glacier.Indexing.Mft;
 using Glacier.Registration;
+
+// Elevated mode used by the app for fast indexing: reads NTFS file tables, writes snapshot files.
+if (MftHelper.IsRequested(args))
+    return MftHelper.Run(args);
 
 var dataDirectory = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

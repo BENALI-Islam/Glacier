@@ -131,6 +131,7 @@ public sealed partial class MainWindow
         var hidden = SettingsSwitch(settings.IncludeHiddenItems);
         var sizeOnDisk = SettingsSwitch(settings.UseSizeOnDisk);
         var openTabs = SettingsSwitch(settings.OpenRequestsInNewTab);
+        var fastIndexing = SettingsSwitch(settings.FastIndexing);
         var registrationStatus = _registration.GetStatus();
         var defaultManager = SettingsSwitch(registrationStatus is RegistrationStatus.Enabled or RegistrationStatus.Partial);
         var panel = new StackPanel
@@ -144,6 +145,9 @@ public sealed partial class MainWindow
                 SettingsGroup(SettingsRow("Show hidden and system items", hidden),
                     SettingsRow("Use size on disk", sizeOnDisk),
                     SettingsRow("Open folder requests in tabs", openTabs)),
+                DialogText("Search and storage", "LabelTextStyle"),
+                SettingsGroup(SettingsRow("Fast indexing of all drives", fastIndexing,
+                    "Reads the NTFS file table directly. Windows asks for administrator permission when a drive is first indexed; Glacier itself keeps running without it.")),
                 DialogText("Windows integration", "LabelTextStyle"),
                 SettingsGroup(SettingsRow("Default file manager", defaultManager, $"Current status: {registrationStatus}"))
             }
@@ -155,6 +159,8 @@ public sealed partial class MainWindow
         settings.IncludeHiddenItems = hidden.IsOn;
         settings.UseSizeOnDisk = sizeOnDisk.IsOn;
         settings.OpenRequestsInNewTab = openTabs.IsOn;
+        settings.FastIndexing = fastIndexing.IsOn;
+        Services.FastIndexing.Enabled = fastIndexing.IsOn;
         await _viewModel.SaveSettingsAsync(settings);
         try
         {

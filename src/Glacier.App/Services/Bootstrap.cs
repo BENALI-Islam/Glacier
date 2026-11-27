@@ -11,6 +11,11 @@ using Serilog;
 
 namespace Glacier.App.Services;
 
+internal static class FastIndexing
+{
+    public static volatile bool Enabled = true;
+}
+
 internal static class Bootstrap
 {
     public static ServiceProvider CreateServices(string[] args)
@@ -37,13 +42,25 @@ internal static class Bootstrap
         services.AddSingleton<IFileLauncher, ShellFileLauncher>();
         services.AddSingleton<IFileOperations, LocalFileOperations>();
         services.AddSingleton<ISizeService, LocalSizeService>();
-        services.AddSingleton<ISearchService, LocalSearchService>();
         // Isolate desktop QA from host drives. Normal launches discover every mounted drive.
         var storageArg = Array.IndexOf(args, "--storage-root");
         var storageRoot = storageArg >= 0 && storageArg + 1 < args.Length ? Path.GetFullPath(args[storageArg + 1]) : null;
+        // Fast indexing: the first build of an NTFS drive is read from its file table by the packaged
+        // Glacier.Config.exe, started with the normal Windows administrator prompt. The app stays unelevated.
+        FastIndexing.Enabled = new JsonSettingsStore(dataDirectory).LoadAsync().GetAwaiter().GetResult().FastIndexing;
+        var helper = Environment.GetEnvironmentVariable("GLACIER_MFT_HELPER") ?? Path.Combine(AppContext.BaseDirectory, "Glacier.Config.exe");
+        var mft = storageRoot is null && !args.Contains("--no-elevation", StringComparer.OrdinalIgnoreCase)
+            ? new Glacier.Indexing.Mft.ElevatedMftProvider(helper, Path.Combine(dataDirectory, "mft"), () => FastIndexing.Enabled) : null;
         services.AddSingleton<IStorageStatsService>(_ => new PersistentStorageIndex(Path.Combine(dataDirectory, "storage-index"),
             storageRoot is null ? null : () => [new StorageVolume("Test storage", storageRoot, "Fixture",
-                StorageVolumeKind.Local, 1024L * 1024 * 1024, 512L * 1024 * 1024, [])]));
+                StorageVolumeKind.Local, 1024L * 1024 * 1024, 512L * 1024 * 1024, [])],
+            options: new StorageIndexOptions(MftProvider: mft)));
+        // Search reads the same background index as Storage Stats (instant, in-memory); until a drive
+        // has been indexed it falls back to a bounded live walk.
+        services.AddSingleton<ISearchService>(provider =>
+            provider.GetRequiredService<IStorageStatsService>() is PersistentStorageIndex index
+                ? new IndexedSearchService(index, new LocalSearchService())
+                : new LocalSearchService());
         services.AddSingleton<ITagService>(_ => FileTagService.Create(dataDirectory));
         services.AddSingleton<ISettingsStore>(_ => new JsonSettingsStore(dataDirectory));
         services.AddSingleton<IShellRegistration>(_ =>

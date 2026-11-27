@@ -12,6 +12,8 @@ public sealed record StorageFolderRow(StorageFolder? Folder, string Name, string
     double Percent, string Detail)
 {
     public bool CanOpen => Folder is not null;
+    // Only real folders can be removed; summary rows ("Files in this folder", "N smaller folders") cannot.
+    public bool CanRemove => Folder is not null;
     public string Glyph => CanOpen ? "\uE8B7" : "\uE8A5";
 }
 
@@ -29,6 +31,7 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
     private string _scanStatus = "Saved storage results";
     private int _folderRequest;
     private bool _paused;
+    private long _lastFolderReload;
 
     public StorageVolumeViewModel(StorageVolume volume, IStorageStatsService service)
     {
@@ -180,26 +183,49 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
     {
         _current = folder;
         var total = BytesFor(folder.Categories);
-        Folders.Clear();
+        var rows = new List<StorageFolderRow>(folder.Children.Count + 2);
         foreach (var child in folder.Children.OrderByDescending(child => BytesFor(child.Categories)))
         {
             var bytes = BytesFor(child.Categories);
             if (_category is not null && bytes == 0) continue;
             var detail = $"{child.FileCount:N0} files" + (child.SkippedEntries > 0 ? " · partial" : string.Empty);
-            Folders.Add(new StorageFolderRow(child, child.Name,
+            rows.Add(new StorageFolderRow(child, child.Name,
                 (child.SkippedEntries > 0 ? "≥ " : string.Empty) + EntryViewModel.FormatSize(bytes),
                 bytes * 100d / Math.Max(1, total), detail));
         }
+        // Huge folders list their largest children; the rest are summarised, not materialised.
+        if (folder.OmittedChildren > 0 && _category is null)
+            rows.Add(new StorageFolderRow(null, $"{folder.OmittedChildren:N0} smaller folders",
+                EntryViewModel.FormatSize(folder.OmittedBytes), folder.OmittedBytes * 100d / Math.Max(1, total),
+                "Not listed individually"));
         var direct = BytesFor(folder.DirectFileCategories);
         if (direct > 0)
-            Folders.Add(new StorageFolderRow(null, "Files in this folder", EntryViewModel.FormatSize(direct),
+            rows.Add(new StorageFolderRow(null, "Files in this folder", EntryViewModel.FormatSize(direct),
                 direct * 100d / Math.Max(1, total), "Excludes subfolders"));
+        SyncRows(rows);
         DetailSummary = $"{EntryViewModel.FormatSize(total)} logical file size · {folder.FileCount:N0} files" +
             (folder.SkippedEntries > 0 ? $" · {folder.SkippedEntries:N0} inaccessible or linked entries skipped" : string.Empty) +
             (Folders.Count == 0 ? " · No matching files" : string.Empty);
         OnPropertyChanged(nameof(DetailPath));
         OnPropertyChanged(nameof(CanGoUp));
     }
+
+    // Updates only the rows that changed. Clearing and refilling the list twice a second while a
+    // drive is indexing froze the UI on large folders and reset the user's scroll position.
+    private void SyncRows(List<StorageFolderRow> rows)
+    {
+        for (var index = 0; index < rows.Count; index++)
+        {
+            if (index >= Folders.Count) Folders.Add(rows[index]);
+            else if (!SameRow(Folders[index], rows[index])) Folders[index] = rows[index];
+        }
+        while (Folders.Count > rows.Count) Folders.RemoveAt(Folders.Count - 1);
+    }
+
+    private static bool SameRow(StorageFolderRow current, StorageFolderRow next) =>
+        current.Folder?.Path == next.Folder?.Path && current.Name == next.Name &&
+        current.SizeText == next.SizeText && current.Detail == next.Detail &&
+        Math.Abs(current.Percent - next.Percent) < 0.05;
 
     private long BytesFor(IReadOnlyDictionary<string, long> categories) =>
         _category is null ? categories.Values.Sum() : categories.GetValueOrDefault(_category);
@@ -239,7 +265,14 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
         ScanStatus = snapshot.State is StorageIndexState.Scanning or StorageIndexState.Updating
             ? $"{snapshot.Status} · {snapshot.IndexedFiles:N0} files · {EntryViewModel.FormatSize(snapshot.IndexedBytes)}"
             : snapshot.Status;
-        if (IsExpanded) await LoadIndexedFolderAsync(DetailPath);
+        if (!IsExpanded) return;
+        // While indexing, snapshots arrive about twice a second; refreshing the open folder at most
+        // every two seconds keeps the UI thread free. The final "ready" snapshot always refreshes.
+        var busy = snapshot.State is StorageIndexState.Scanning or StorageIndexState.Updating;
+        var now = Environment.TickCount64;
+        if (busy && now - _lastFolderReload < 2000) return;
+        _lastFolderReload = now;
+        await LoadIndexedFolderAsync(DetailPath);
     }
 
     private async Task LoadIndexedFolderAsync(string path)

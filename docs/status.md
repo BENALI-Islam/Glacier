@@ -15,7 +15,7 @@ The reproduced Storage theme-switch crash is fixed. Expanded Storage details sur
 | Check | Result |
 | --- | --- |
 | x64 Release solution | Zero warnings/errors |
-| Core regression suite | 88 passing tests |
+| Core regression suite | 127 passing tests (see ADR 0005) |
 | Compact native Light/Dark checks | 32 captured states at 390x844, including selected-file Quick Look |
 | Storage theme preservation | Repeated Light/Dark/System changes with collapsed and expanded Storage retain folder details |
 | XAML behavior audit | 74 handlers and 61 automation IDs retained, no duplicate IDs |

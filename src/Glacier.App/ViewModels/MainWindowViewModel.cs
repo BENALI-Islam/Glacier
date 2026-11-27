@@ -457,7 +457,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         try
         {
             await foreach (var hit in _search.QueryAsync(
-                               new SearchQuery(text.Trim(), new FsPath(CurrentPath), 250), token))
+                               new SearchQuery(text.Trim(), CurrentPath.Length > 0 ? new FsPath(CurrentPath) : null, 250), token))
             {
                 if (!IsCurrent(request)) return;
                 Entries.Add(new EntryViewModel(hit.Entry));
@@ -595,6 +595,24 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         var paths = SelectionPaths.ToArray();
         await RunFileOperationAsync("Moving to Trash", paths.Length, "Trash",
             (progress, token) => _operations.TrashAsync(paths, progress, token), paths.Select(path => path.Value));
+    }
+
+    // Removes a folder chosen in Storage Stats by sending it to the Recycle Bin. The index is told about
+    // the folder and its parent so the totals update immediately.
+    public async Task<OpResult> TrashStorageFolderAsync(string path)
+    {
+        if (IsOperationRunning)
+            return new OpResult(false, false, ["Another file operation is already running."]);
+        if (Glacier.Indexing.StoragePathSafety.IsProtected(path, out var reason))
+        {
+            RaiseError(reason);
+            return new OpResult(false, false, [reason]);
+        }
+        var target = new[] { new FsPath(path) };
+        var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(path));
+        return await RunFileOperationAsync("Moving to Trash", 1, "Trash",
+            (progress, token) => _operations.TrashAsync(target, progress, token),
+            parent is null ? [path] : [path, parent]);
     }
 
     public async Task RenameSelectedAsync(string name)
