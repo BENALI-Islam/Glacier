@@ -192,9 +192,16 @@ public sealed partial class MainWindow
             Add(part, current);
         }
     }
-    private async void OnSearchSubmitClicked(object sender, RoutedEventArgs e) => await _viewModel.SearchAsync(SearchBox.Text);
+    private async void OnSearchSubmitClicked(object sender, RoutedEventArgs e)
+    {
+        _searchTimer?.Stop();
+        _lastSearched = SearchBox.Text.Trim();
+        await _viewModel.SearchAsync(SearchBox.Text);
+    }
     private async void OnClearSearchClicked(object sender, RoutedEventArgs e)
     {
+        _searchTimer?.Stop();
+        _lastSearched = string.Empty;
         SearchBox.Text = string.Empty;
         await _viewModel.SearchAsync(string.Empty);
     }

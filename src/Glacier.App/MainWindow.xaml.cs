@@ -202,7 +202,37 @@ public sealed partial class MainWindow : Window
         if (e.Key != VirtualKey.Enter)
             return;
         e.Handled = true;
+        _searchTimer?.Stop();
+        _lastSearched = SearchBox.Text.Trim();
         await _viewModel.SearchAsync(SearchBox.Text);
+    }
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _searchTimer;
+    private string _lastSearched = string.Empty;
+
+    // Results follow the typing (Everything-style). A short pause starts the search, a new keystroke
+    // cancels the pending one, and content: searches wait longer because they read files.
+    private void OnSearchTextChanged(object sender, TextChangedEventArgs e)
+    {
+        _searchTimer ??= DispatcherQueue.CreateTimer();
+        _searchTimer.Stop();
+        _searchTimer.IsRepeating = false;
+        _searchTimer.Interval = TimeSpan.FromMilliseconds(
+            SearchBox.Text.TrimStart().StartsWith("content:", StringComparison.OrdinalIgnoreCase) ? 700 : 200);
+        _searchTimer.Tick -= OnSearchTimerTick;
+        _searchTimer.Tick += OnSearchTimerTick;
+        _searchTimer.Start();
+    }
+
+    private async void OnSearchTimerTick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        var text = SearchBox.Text.Trim();
+        if (text == _lastSearched) return;
+        // "content:" alone, or with a single character, would read every file for nothing.
+        if (text.StartsWith("content:", StringComparison.OrdinalIgnoreCase) && text.Length < "content:".Length + 2) return;
+        _lastSearched = text;
+        await _viewModel.SearchAsync(text);
     }
 
     private async void OnKnownFolderClicked(object sender, RoutedEventArgs e)
