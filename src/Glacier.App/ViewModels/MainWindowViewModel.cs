@@ -669,7 +669,16 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsOperationRunning));
         NotifyFileCommandState();
         await HandleOperationResultAsync(result);
+        if (result.Succeeded && !result.Cancelled) _ = HideWhenIdleAsync(operation);
         return result;
+    }
+
+    // A finished, error-free operation tidies itself away so the panel never lingers over the file list.
+    // Failures and cancellations stay until dismissed so their details can be read.
+    private async Task HideWhenIdleAsync(FileOperationViewModel operation)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(5));
+        if (!_disposed && ReferenceEquals(CurrentOperation, operation) && !IsOperationRunning) IsOperationPanelOpen = false;
     }
 
     private void NotifyStorageChanges(IEnumerable<string> paths)
