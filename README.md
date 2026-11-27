@@ -18,16 +18,17 @@ See [release notes and known limits](docs/releases/1.0.0-beta.2.md) and [the bet
 
 ## Features
 
-- Light, Dark, and System themes, adjustable glass opacity, and motion preferences.
-- Tabs, individual back/forward histories, editable addresses, breadcrumbs, tags, and live folder refresh.
-- Instant search as you type from a background file-name index (wildcards `*` `?`, `folder\name` paths, and `content:text` to search inside files). It searches only where you are: the current folder, or the current drive.
-- Icons, List, Columns, and Gallery layouts, with adaptive compact previews and centered search/labels.
-- Copy, move, rename, duplicate, new folder, Recycle Bin deletion with undo (items are restored from the bin), and undo for other supported operations.
-- Sort by name (natural order), date, size or kind from the column headers or the Sort by menu; folders always list first and the choice is remembered.
-- Windows file clipboard and drag/drop, cancellable transfers, progress, and measured transfer speed.
-- Text/image Quick Look, Get Info, folder sizes, and persistent Storage Stats with drill-down, pause/resume and Move-to-Recycle-Bin removal of large folders, and instant Everything-style file search from a background name index.
-- Connected-drive discovery above Storage Stats, keeping C: and D: first.
-- Single-instance folder forwarding and optional reversible per-user shell registration with an Explorer fallback launcher.
+- **Instant search.** Results appear as you type, in milliseconds, even on drives with a million files. Glacier reads each NTFS drive's file table directly, so there is no slow folder walk. Search stays where you are: the current folder, or the current drive. It understands wildcards (`*` `?`), folder paths such as `installer\Glacier-Setup`, and `content:text` to look inside files.
+- **Folder sizes and Storage Stats.** See how big every folder really is, and where your space went. Storage Stats gives each drive a colour-coded breakdown by kind (images, video, documents and more), lets you drill down from a category into the biggest folders, and lets you pause or resume the scan. Large folders can be moved to the Recycle Bin from there. It stays light on resources and is built not to crash on very large drives.
+- **A familiar, polished look.** Finder-inspired glass interface with Light, Dark and System themes, adjustable glass opacity, and motion preferences, plus macOS-style file icons and tag dots.
+- **Four ways to view files.** Icons, List, Columns and Gallery layouts with adaptive previews.
+- **Tabs and quick navigation.** Tabs with their own back/forward histories, editable addresses, breadcrumbs, and live folder refresh.
+- **Safe file handling.** Copy, cut (cut items fade until pasted), move, rename, duplicate and create folders, with Recycle Bin deletion and undo. Protected items are explained in plain language instead of as errors.
+- **Sorting that makes sense.** Sort by name (natural order), date, size or kind from the column headers or the Sort by menu. By date, the newest item comes first, so a fresh download is at the top. Other sorts list folders first, and your choice is remembered.
+- **Tags and quick looks.** Colour tags, text and image Quick Look, and Get Info.
+- **Windows-native transfers.** The Windows file clipboard, drag and drop, cancellable transfers, progress, and measured transfer speed.
+- **Drive discovery.** Connected drives are listed above Storage Stats, with C: and D: first.
+- **Plays well with Windows.** Single-instance folder forwarding, and optional, reversible per-user shell registration with an Explorer fallback launcher.
 
 Fast indexing reads each NTFS drive's file table directly (a one-time Windows administrator prompt; the app itself never runs elevated) and falls back to a folder scan if declined.
 
