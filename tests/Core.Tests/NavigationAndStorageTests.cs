@@ -394,6 +394,19 @@ public sealed class NavigationAndStorageTests : IDisposable
     }
 
     [Fact]
+    public void StandardUserFoldersCarryAnEmblemAndOtherFoldersDoNot()
+    {
+        var documents = new EntryViewModel(new FsEntry(new FsPath(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)), "Documents", true, null, null));
+        Assert.NotEqual(string.Empty, documents.FolderGlyph);
+        var ordinary = new EntryViewModel(new FsEntry(new FsPath(Path.Combine(_root, "First")), "First", true, null, null));
+        Assert.Equal(string.Empty, ordinary.FolderGlyph);
+        var file = new EntryViewModel(new FsEntry(new FsPath(Path.Combine(_root, "root.txt")), "root.txt", false, 10, null));
+        Assert.Equal(string.Empty, file.FolderGlyph);
+        Assert.True(file.ShowsDocumentIcon);
+        Assert.False(file.HasThumbnail);
+    }
+
+    [Fact]
     public async Task SettingsSnapshotsKeepEveryPreference()
     {
         var vm = Create();

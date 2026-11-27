@@ -72,7 +72,7 @@ public sealed class IconShowcaseTests
             File.WriteAllText(Path.Combine(fixture, name), "sample");
 
         using var app = Application.Launch(Environment.GetEnvironmentVariable("GLACIER_APP_EXE")!,
-            $"\"{fixture}\" --data-dir \"{data}\" --storage-root \"{fixture}\"");
+            $"\"{Environment.GetEnvironmentVariable("GLACIER_SHOWCASE_PATH") ?? fixture}\" --data-dir \"{data}\" --storage-root \"{fixture}\"");
         using var automation = new UIA3Automation();
         try
         {

@@ -22,6 +22,29 @@ public sealed class EntryViewModel : ObservableObject
 
     public FsEntry Entry { get; }
 
+    // The standard user folders carry a small emblem on their front, as in Finder.
+    private static readonly Dictionary<string, string> KnownFolderGlyphs = BuildKnownFolderGlyphs();
+
+    private static Dictionary<string, string> BuildKnownFolderGlyphs()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        void Add(string? path, string glyph)
+        {
+            if (!string.IsNullOrWhiteSpace(path)) map[Path.TrimEndingDirectorySeparator(path)] = glyph;
+        }
+        Add(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "");
+        Add(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "");
+        Add(string.IsNullOrEmpty(profile) ? null : Path.Combine(profile, "Downloads"), "");
+        Add(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "");
+        Add(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "");
+        Add(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "");
+        return map;
+    }
+
+    public string FolderGlyph => IsDirectory && KnownFolderGlyphs.TryGetValue(Path.TrimEndingDirectorySeparator(FullPath), out var glyph)
+        ? glyph : string.Empty;
+
     // ----- thumbnails -----
     // Set once by the app. Photos, videos and PDFs show their real preview, like Finder; everything else
     // keeps the drawn document icon. Only items that are actually on screen are asked for a thumbnail

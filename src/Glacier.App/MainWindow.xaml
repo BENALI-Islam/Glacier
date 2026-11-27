@@ -4,7 +4,10 @@
   <local:BooleanVisibilityConverter x:Key="BoolVisibility"/>
   <local:IconPresentationState x:Key="IconSizing"/>
   <DataTemplate x:Key="EntryIconTemplate"><Grid Width="32" Height="32">
-   <ContentControl Style="{StaticResource FolderIconStyle}" Visibility="{Binding IsDirectory, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}"/>
+   <Grid Visibility="{Binding IsDirectory, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
+    <ContentControl Style="{StaticResource FolderIconStyle}"/>
+    <FontIcon Glyph="{Binding FolderGlyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="9" Foreground="#D9FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,4.5,0,0"/>
+   </Grid>
    <Grid Visibility="{Binding ShowsDocumentIcon, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" AutomationProperties.AccessibilityView="Raw">
     <Path Data="M5.5,1 L21.5,1 L28.5,8 L28.5,29 Q28.5,31 26.5,31 L5.5,31 Q3.5,31 3.5,29 L3.5,3 Q3.5,1 5.5,1 Z" Fill="#0D000000"><Path.RenderTransform><TranslateTransform Y="1.7"/></Path.RenderTransform></Path>
     <Path Data="M5.5,1 L21.5,1 L28.5,8 L28.5,29 Q28.5,31 26.5,31 L5.5,31 Q3.5,31 3.5,29 L3.5,3 Q3.5,1 5.5,1 Z" Fill="#14000000"><Path.RenderTransform><TranslateTransform Y="0.8"/></Path.RenderTransform></Path>
