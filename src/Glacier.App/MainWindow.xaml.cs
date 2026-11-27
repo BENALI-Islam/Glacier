@@ -538,6 +538,7 @@ public sealed partial class MainWindow : Window
             };
             await WindowsFileTransfer.SetItemsAsync(package, paths);
             Clipboard.SetContent(package);
+            _viewModel.SetCutPaths(move ? paths.Select(item => item.Value) : null);
             try
             {
                 Clipboard.Flush();
@@ -569,6 +570,7 @@ public sealed partial class MainWindow : Window
                 return;
             var move = forceMove || package.RequestedOperation == DataPackageOperation.Move;
             var result = await _viewModel.TransferAsync(paths, destination, move);
+            if (move && result.Succeeded) _viewModel.SetCutPaths(null);
             ReportTransferCompleted(package, result.Succeeded
                 ? move ? DataPackageOperation.Move : DataPackageOperation.Copy
                 : DataPackageOperation.None);

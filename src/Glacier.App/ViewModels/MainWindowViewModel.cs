@@ -68,6 +68,15 @@ public sealed class EntryViewModel : ObservableObject
     public bool IsDocument => !IsDirectory;
     // Shortcuts get the alias arrow Finder puts on aliases, drawn inside the page.
     public bool IsShortcut => !IsDirectory && Path.GetExtension(Entry.Name).ToLowerInvariant() is ".lnk" or ".url";
+    private bool _isCut;
+    // Items waiting to be moved (Cut) are drawn faded, as in Finder's drag/cut feedback.
+    public bool IsCut
+    {
+        get => _isCut;
+        set { if (SetProperty(ref _isCut, value)) OnPropertyChanged(nameof(ItemOpacity)); }
+    }
+    public double ItemOpacity => _isCut ? 0.45 : 1;
+
     public double ThumbnailOpacity => HasThumbnail ? 1 : 0;
 
     public object? Thumbnail
@@ -947,9 +956,19 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
+    private HashSet<string> _cutPaths = new(StringComparer.OrdinalIgnoreCase);
+
+    public void SetCutPaths(IEnumerable<string>? paths)
+    {
+        _cutPaths = new HashSet<string>(paths ?? [], StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in Entries) entry.IsCut = _cutPaths.Contains(entry.Entry.Path.Value);
+    }
+
     private int EntryComparer(EntryViewModel a, EntryViewModel b)
     {
-        if (a.IsDirectory != b.IsDirectory) return a.IsDirectory ? -1 : 1;
+        // By date, newest-first must really be newest-first: folders and files are interleaved (a fresh download
+        // lands at the top). Other sorts keep folders grouped first, like Finder.
+        if (_settings.SortKey != FileSortKey.Modified && a.IsDirectory != b.IsDirectory) return a.IsDirectory ? -1 : 1;
         var result = _settings.SortKey switch
         {
             FileSortKey.Modified => Nullable.Compare(a.Entry.ModifiedAt, b.Entry.ModifiedAt),
@@ -1017,7 +1036,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             loaded.Sort(EntryComparer);
             foreach (var item in loaded)
             {
-                Entries.Add(item);
+                item.IsCut = _cutPaths.Contains(item.Entry.Path.Value); Entries.Add(item);
                 _ = LoadMetadataAsync(item, token);
             }
             _watchSubscription = _fileSystem.Watch(new FsPath(path))
