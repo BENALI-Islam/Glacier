@@ -1,4 +1,6 @@
-# Glacier
+<p align="center"><img src="glacier-icon.svg" width="128" alt="Glacier icon"></p>
+
+<h1 align="center">Glacier</h1>
 
 Glacier is a native file manager for Windows 11 with a Finder-inspired glass interface and real Windows file operations.
 
@@ -18,8 +20,7 @@ See [release notes and known limits](docs/releases/1.0.0-beta.2.md) and [the bet
 
 - Light, Dark, and System themes, adjustable glass opacity, and motion preferences.
 - Tabs, individual back/forward histories, editable addresses, breadcrumbs, tags, and live folder refresh.
-- Instant search as you type from a background file-name index (wildcards `*` `?`, `folder
-ame` paths, and `content:text` to search inside files). It searches only where you are: the current folder, or the current drive.
+- Instant search as you type from a background file-name index (wildcards `*` `?`, `folder\name` paths, and `content:text` to search inside files). It searches only where you are: the current folder, or the current drive.
 - Icons, List, Columns, and Gallery layouts, with adaptive compact previews and centered search/labels.
 - Copy, move, rename, duplicate, new folder, Recycle Bin deletion with undo (items are restored from the bin), and undo for other supported operations.
 - Sort by name (natural order), date, size or kind from the column headers or the Sort by menu; folders always list first and the choice is remembered.

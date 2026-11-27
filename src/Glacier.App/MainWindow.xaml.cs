@@ -114,6 +114,9 @@ public sealed partial class MainWindow : Window
         Root.SizeChanged += OnWindowSizeChanged;
         _accessibility.Changed += OnHighContrastChanged;
         Closed += OnClosed;
+        // Window and taskbar icon (the exe carries the same icon for shortcuts and Explorer).
+        try { AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "Glacier.ico")); }
+        catch (Exception ex) { _logger.LogDebug(ex, "Could not set the window icon"); }
         UpdateCaptionColors();
     }
 

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024" width="1024" height="1024" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <clipPath id="tile"><rect width="1024" height="1024" rx="229"/></clipPath>
+
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1250"/>
+      <stop offset="0.55" stop-color="#14204f"/>
+      <stop offset="1" stop-color="#0a2a45"/>
+    </linearGradient>
+
+    <filter id="blur90" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter>
+    <filter id="blur30" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="30"/></filter>
+    <filter id="blur6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+
+    <filter id="depth" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="22" result="b"/>
+      <feOffset in="b" dy="26" result="o"/>
+      <feFlood flood-color="#05061f" flood-opacity="0.55" result="c"/>
+      <feComposite in="c" in2="o" operator="in" result="shadow"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- crystal facet gradients (defined in arm-local space, arm points up) -->
+    <linearGradient id="facetL" gradientUnits="userSpaceOnUse" x1="-40" y1="-330" x2="10" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.97"/>
+      <stop offset="0.5" stop-color="#b6f6ff" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#5ee7d6" stop-opacity="0.30"/>
+    </linearGradient>
+    <linearGradient id="facetR" gradientUnits="userSpaceOnUse" x1="40" y1="-330" x2="-10" y2="0">
+      <stop offset="0" stop-color="#f3e8ff" stop-opacity="0.85"/>
+      <stop offset="0.55" stop-color="#c4a8ff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff9fd0" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="branchL" gradientUnits="userSpaceOnUse" x1="-100" y1="-260" x2="-20" y2="-120">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#7ff0e0" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="branchR" gradientUnits="userSpaceOnUse" x1="100" y1="-260" x2="20" y2="-120">
+      <stop offset="0" stop-color="#fbeaff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ff9fd0" stop-opacity="0.32"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.15"/>
+    </linearGradient>
+
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#9ff0ff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#9ff0ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+      <stop offset="1" stop-color="#bff6ff" stop-opacity="0.55"/>
+    </radialGradient>
+
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.7"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#9ff0ff" stop-opacity="0.35"/>
+    </linearGradient>
+
+    <!-- one crystal arm, pointing up -->
+    <g id="arm">
+      <!-- main spine, two facets -->
+      <polygon points="0,-330 -34,-250 -26,-60 0,-20" fill="url(#facetL)"/>
+      <polygon points="0,-330 34,-250 26,-60 0,-20" fill="url(#facetR)"/>
+      <!-- outer branches -->
+      <polygon points="-22,-175 -108,-258 -90,-278 -17,-214" fill="url(#branchL)"/>
+      <polygon points="22,-175 108,-258 90,-278 17,-214" fill="url(#branchR)"/>
+      <!-- inner branches -->
+      <polygon points="-20,-100 -76,-156 -62,-172 -16,-134" fill="url(#branchL)"/>
+      <polygon points="20,-100 76,-156 62,-172 16,-134" fill="url(#branchR)"/>
+      <!-- facet edge lines and highlights -->
+      <g fill="none" stroke="#ffffff" stroke-linejoin="round" stroke-linecap="round">
+        <polyline points="-34,-250 0,-330 34,-250" stroke-opacity="0.9" stroke-width="3"/>
+        <line x1="0" y1="-330" x2="0" y2="-20" stroke-opacity="0.55" stroke-width="2.5"/>
+        <polygon points="-22,-175 -108,-258 -90,-278 -17,-214" stroke-opacity="0.7" stroke-width="2.5"/>
+        <polygon points="22,-175 108,-258 90,-278 17,-214" stroke-opacity="0.7" stroke-width="2.5"/>
+        <polygon points="-20,-100 -76,-156 -62,-172 -16,-134" stroke-opacity="0.6" stroke-width="2.5"/>
+        <polygon points="20,-100 76,-156 62,-172 16,-134" stroke-opacity="0.6" stroke-width="2.5"/>
+      </g>
+      <!-- specular glint along spine -->
+      <polygon points="-9,-300 -20,-250 -16,-120 -8,-120" fill="#ffffff" fill-opacity="0.55"/>
+    </g>
+  </defs>
+
+  <g clip-path="url(#tile)">
+    <!-- base -->
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+
+    <!-- aurora light -->
+    <g filter="url(#blur90)">
+      <ellipse cx="190" cy="800" rx="330" ry="250" fill="#22e0c6" opacity="0.85"/>
+      <ellipse cx="860" cy="180" rx="330" ry="260" fill="#8b5cf6" opacity="0.85"/>
+      <ellipse cx="880" cy="860" rx="260" ry="210" fill="#ff7fc2" opacity="0.75"/>
+      <ellipse cx="420" cy="120" rx="240" ry="150" fill="#4aa8ff" opacity="0.45"/>
+    </g>
+    <!-- aurora ribbon -->
+    <path d="M-40 700 C 200 520, 360 760, 560 600 S 900 420, 1080 520 L1080 640 C 900 560, 760 740, 560 760 S 220 680, -40 830 Z"
+          fill="#7cf5e0" opacity="0.18" filter="url(#blur30)"/>
+
+    <!-- halo behind crystal -->
+    <circle cx="512" cy="512" r="400" fill="url(#halo)"/>
+
+    <!-- snowflake -->
+    <g transform="translate(512 512)" filter="url(#depth)">
+      <use xlink:href="#arm"/>
+      <use xlink:href="#arm" transform="rotate(60)"/>
+      <use xlink:href="#arm" transform="rotate(120)"/>
+      <use xlink:href="#arm" transform="rotate(180)"/>
+      <use xlink:href="#arm" transform="rotate(240)"/>
+      <use xlink:href="#arm" transform="rotate(300)"/>
+      <!-- faceted core -->
+      <polygon points="0,-78 68,-39 68,39 0,78 -68,39 -68,-39" fill="url(#core)" stroke="#ffffff" stroke-opacity="0.9" stroke-width="3"/>
+      <polygon points="0,-78 68,-39 0,0" fill="#ffffff" fill-opacity="0.55"/>
+      <polygon points="-68,-39 0,-78 0,0" fill="#e9fdff" fill-opacity="0.35"/>
+      <polygon points="0,0 68,39 0,78" fill="#c4a8ff" fill-opacity="0.35"/>
+      <polygon points="0,0 0,78 -68,39" fill="#ff9fd0" fill-opacity="0.28"/>
+      <g stroke="#ffffff" stroke-opacity="0.6" stroke-width="2">
+        <line x1="0" y1="0" x2="0" y2="-78"/><line x1="0" y1="0" x2="68" y2="-39"/><line x1="0" y1="0" x2="68" y2="39"/>
+        <line x1="0" y1="0" x2="0" y2="78"/><line x1="0" y1="0" x2="-68" y2="39"/><line x1="0" y1="0" x2="-68" y2="-39"/>
+      </g>
+    </g>
+
+    <!-- bloom on the core -->
+    <circle cx="512" cy="512" r="70" fill="#ffffff" opacity="0.5" filter="url(#blur30)"/>
+
+    <!-- sparkles -->
+    <g fill="#ffffff">
+      <path d="M770 250 l7 22 22 7 -22 7 -7 22 -7 -22 -22 -7 22 -7z" opacity="0.95"/>
+      <path d="M262 330 l4.5 14 14 4.5 -14 4.5 -4.5 14 -4.5 -14 -14 -4.5 14 -4.5z" opacity="0.8"/>
+      <path d="M790 760 l5 16 16 5 -16 5 -5 16 -5 -16 -16 -5 16 -5z" opacity="0.8"/>
+      <circle cx="240" cy="740" r="5" opacity="0.7"/>
+      <circle cx="680" cy="150" r="4" opacity="0.6"/>
+      <circle cx="850" cy="520" r="3.5" opacity="0.6"/>
+    </g>
+
+    <!-- glass gloss on the tile -->
+    <path d="M0 0 H1024 V330 C 820 410, 560 430, 0 330 Z" fill="url(#gloss)"/>
+  </g>
+
+  <!-- glass rim -->
+  <rect x="2" y="2" width="1020" height="1020" rx="227" fill="none" stroke="url(#rim)" stroke-width="4"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpmMDAyNDg1Mi00ZGI3LTQzM2UtYmZiOC01OWU2MzIwMDQ0OWEAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaGQmELLx9bdSxz8Iu5MyiGYAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDo4YzRlMDkzOC0xMmRiLTQwNmMtYTQ1Mi1kMTU5ZDE1NTUxMzVscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNou/a9hHgV2eaS8c5qXPzJmQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggpC4g+1X3p4GQkdep2jHxExotI84+xSCMpcV19vMOXvWkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaIiuJd8OL0aOIjMPGkLUxHoAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMB94V0B/9HWVPqb40SSjwF5jBwojgupuCQrXYBRvZ7dZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GR+XZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmYwMDI0ODUyLTRkYjctNDMzZS1iZmI4LTU5ZTYzMjAwNDQ5YS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjQ2YmE0YjE5LTk3NWEtNGE3OC04NTVjLWUxMmU1OGNlNWFhNXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCCkLiD7VfengZCR16naMfETGi0jzj7FIIylxXX28w5e9aJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggNRtx4OBZuKJ/KTYZw31tkjvIQnLoOzYeYhU2RVqZhl2iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg8HTNpuPTWqIN4lgAXRkz+dY/n4KmLMCrzcEkUFlAItp0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQEM3z8OhKRtuDdiBzN8AIBiKD95Q2aby25DYlqm3mNSscBsL3+NjHNN39YQ+yznrbbQJxpkwaeydPJGKpNdbyoE=</c2pa:manifest></metadata></svg>

@@ -38,6 +38,7 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+SetupIconFile={#MySourceRoot}\src\Glacier.App\Assets\Glacier.ico
 UninstallDisplayIcon={app}\Glacier.App.exe
 SetupLogging=yes
 #if MyArch == "x64"
