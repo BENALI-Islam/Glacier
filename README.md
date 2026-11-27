@@ -17,13 +17,18 @@ See [release notes and known limits](docs/releases/1.0.0-beta.1.md) and [the bet
 ## Features
 
 - Light, Dark, and System themes, adjustable glass opacity, and motion preferences.
-- Tabs, individual back/forward histories, editable addresses, breadcrumbs, search, tags, and live folder refresh.
+- Tabs, individual back/forward histories, editable addresses, breadcrumbs, tags, and live folder refresh.
+- Instant search as you type from a background file-name index (wildcards `*` `?`, `folder
+ame` paths, and `content:text` to search inside files). It searches only where you are: the current folder, or the current drive.
 - Icons, List, Columns, and Gallery layouts, with adaptive compact previews and centered search/labels.
-- Copy, move, rename, duplicate, new folder, Recycle Bin deletion, and undo for supported operations.
+- Copy, move, rename, duplicate, new folder, Recycle Bin deletion with undo (items are restored from the bin), and undo for other supported operations.
+- Sort by name (natural order), date, size or kind from the column headers or the Sort by menu; folders always list first and the choice is remembered.
 - Windows file clipboard and drag/drop, cancellable transfers, progress, and measured transfer speed.
 - Text/image Quick Look, Get Info, folder sizes, and persistent Storage Stats with drill-down, pause/resume and Move-to-Recycle-Bin removal of large folders, and instant Everything-style file search from a background name index.
 - Connected-drive discovery above Storage Stats, keeping C: and D: first.
 - Single-instance folder forwarding and optional reversible per-user shell registration with an Explorer fallback launcher.
+
+Fast indexing reads each NTFS drive's file table directly (a one-time Windows administrator prompt; the app itself never runs elevated) and falls back to a folder scan if declined.
 
 True Miller columns, richer media/PDF thumbnails, native shell context menus, a dedicated Trash view, and privileged NTFS indexing remain planned. Storage reports logical file bytes and skipped entries; capacity/free space come from Windows. Hardware, shell integration, accessibility, and ARM64 still need broader testing.
 

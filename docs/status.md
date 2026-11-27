@@ -1,6 +1,6 @@
 # Glacier implementation and verification status
 
-Updated November 2, 2026. The native Windows application is prepared as the unsigned x64 `1.0.0-beta.1` release. The full architecture specification remains larger than this beta's implemented scope.
+Updated November 27, 2026. The native Windows application is prepared as the unsigned x64 `1.0.0-beta.1` release. The full architecture specification remains larger than this beta's implemented scope.
 
 ## Current native behavior
 
@@ -43,8 +43,8 @@ Under [ADR 0001](adr/0001-verification-environment.md), automated QA does not in
 | Browsing | Per-tab selection/view state, real shell icons, streaming/diff updates, performance evidence |
 | File operations | Native IFileOperation/conflict dialogs, undo of deletion/replacement, native context menus, dedicated Trash browser, virtual items and link transfers |
 | Views/previews | True Miller columns, richer media/PDF thumbnails and Gallery previews, grouping/sorting |
-| Storage | Actual allocated-size measurement, SQLite/MFT scanner, disk map, broader accuracy/performance; IndexService is a placeholder host |
-| Search | Windows Search scope management, persistent indexed search, tray/hotkey/Spotlight; Tray is a placeholder host |
+| Storage | Actual allocated-size measurement, disk map; the NTFS file-table import is done (see ADR 0005); IndexService is a placeholder host |
+| Search | Windows Search scope management, tray/hotkey/Spotlight; Tray is a placeholder host. Persistent indexed name search, wildcards and `content:` search are done |
 | Distribution | Observed GitHub CI result, signed binaries, native ARM64, full Windows/display/accessibility matrix |
 
 Storage measures logical bytes and exposes skipped/inaccessible entries. Missing/reset journals can require metadata reconciliation. A Windows Recycle Bin call is indeterminate; cancellation stops before the next item. Virtual files and symbolic-link/junction transfers are unsupported.

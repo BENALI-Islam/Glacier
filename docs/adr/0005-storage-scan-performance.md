@@ -81,3 +81,19 @@ The first build of an NTFS drive can read the Master File Table directly. Raw vo
 ## Search scope
 
 Search runs only where the user is: inside a folder only that folder's subtree; at a drive root only that drive; with no location, every indexed drive. A scope the index cannot answer (network drive, not yet indexed) uses the live walk. Fixed a crash when the current location was empty.
+
+## Production polish (November 27, 2026)
+
+Found by the functional UI audit (`tests/UI.Tests/FunctionalAuditTests.cs`, opt in with `GLACIER_FUNCTIONAL_AUDIT=1`) and fixed one by one:
+
+- Space opens Quick Look even when a list has focus (claimed during tunnelling, because a focused list consumes Space).
+- Status banners are transient (errors 8 s, information 3 s) and navigation clears them; the progress panel hides itself 5 s after a successful operation and stays for failures.
+- Storage details scroll into view on narrow windows (again after the rows load); "1 file" wording; "<0.1%" instead of "0%"; accent-coloured, rounded progress bars.
+- Sorting with natural name order (`StrCmpLogicalW`), clickable column headers, Sort by menus in Actions and View, remembered in settings. The settings snapshot now keeps every field (it used to drop Fast indexing).
+- Folder sizes in a listing come from the index instantly while the drive is indexed (no per-subfolder disk walk).
+- Undo after Move to Trash restores items through the shell's Recycle Bin.
+- Search as you type (200 ms debounce; `content:` waits 700 ms and needs two characters).
+- The compact layout hides the menu bar to give the file list the space.
+- The helper's package lock file records its Indexing reference, which the locked-mode release restore requires.
+
+Audit result after these changes: 70 of 73 checks pass, 2 are manual-only (drag and drop between apps, opening a file in its default program); the visual matrix passes at 390x844 and 1440x900 in Light and Dark.
