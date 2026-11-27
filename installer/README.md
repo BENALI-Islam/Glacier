@@ -6,7 +6,7 @@ Build the x64 beta from the repository root:
 .\installer\build-release.ps1 -Platform x64
 ```
 
-The version defaults to `Directory.Build.props` (`1.0.0-beta.1`). `-Version` accepts a stable numeric version or a numbered beta/rc. The script maps `1.0.0-beta.1` to numeric Windows file version `1.0.0.1`, while retaining the prerelease product version.
+The version defaults to `Directory.Build.props` (`1.0.0-beta.2`). `-Version` accepts a stable numeric version or a numbered beta/rc. The script maps `1.0.0-beta.1` to numeric Windows file version `1.0.0.1`, while retaining the prerelease product version.
 
 Prerequisites: the SDK pinned in `global.json`, access to NuGet for locked restore, and Inno Setup 6 or newer. The compiler is discovered on PATH, in `.tools/inno`, or in the normal Program Files installation folders. You can pass `-InnoCompiler` explicitly. Packaging uses existing tools and does not install or register anything.
 

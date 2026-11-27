@@ -1,6 +1,6 @@
 # Glacier implementation and verification status
 
-Updated November 27, 2026. The native Windows application is prepared as the unsigned x64 `1.0.0-beta.1` release. The full architecture specification remains larger than this beta's implemented scope.
+Updated November 27, 2026. The native Windows application is prepared as the unsigned x64 `1.0.0-beta.2` release. The full architecture specification remains larger than this beta's implemented scope.
 
 ## Current native behavior
 
@@ -53,7 +53,7 @@ Storage measures logical bytes and exposes skipped/inaccessible entries. Missing
 
 Original Glacier source is MIT licensed. Local design archives, the independent browser sandbox, diagnostics, and generated packages remain on disk but are excluded from source tracking. The clean beta branch avoids the historical 445 MB reference blob while preserving the development history.
 
-See [repository cleanup](repository.md), [release notes](releases/1.0.0-beta.1.md), and [GitHub draft-release preparation](beta-release.md). No push or GitHub publication has been performed.
+See [repository cleanup](repository.md), [release notes](releases/1.0.0-beta.2.md), and [GitHub draft-release preparation](beta-release.md). No push or GitHub publication has been performed.
 
 ## Known issue: real file thumbnails are switched off
 

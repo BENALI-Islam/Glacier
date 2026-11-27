@@ -1,6 +1,6 @@
 # GitHub beta release preparation
 
-Version: `1.0.0-beta.1`. Tag: `v1.0.0-beta.1`. Clean source branch: `release/1.0.0-beta.1`. Platform: Windows 11 22H2+ x64.
+Version: `1.0.0-beta.2`. Tag: `v1.0.0-beta.2`. Clean source branch: `release/1.0.0-beta.2`. Platform: Windows 11 22H2+ x64.
 
 ## Local preparation
 
@@ -18,8 +18,8 @@ The script uses the version pinned in `Directory.Build.props`, locked NuGet rest
 
 The four release assets are:
 
-- `Glacier-Setup-1.0.0-beta.1-x64.exe`
-- `Glacier-1.0.0-beta.1-x64.zip`
+- `Glacier-Setup-1.0.0-beta.2-x64.exe`
+- `Glacier-1.0.0-beta.2-x64.zip`
 - `SHA256SUMS.txt`
 - `release.json`
 
@@ -30,12 +30,12 @@ Do not upload the raw publish directories, test fixtures, debug files, local ref
 The existing GitHub default branch is named `fevelope`. Before publishing, confirm that it has not advanced since the release branch's initial base. The following command updates it by fast-forward to the clean snapshot, adds the clean release branch, and sends only the beta tag:
 
 ```powershell
-git push origin release/1.0.0-beta.1:fevelope release/1.0.0-beta.1:release/1.0.0-beta.1 refs/tags/v1.0.0-beta.1
+git push origin release/1.0.0-beta.2:fevelope release/1.0.0-beta.2:release/1.0.0-beta.2 refs/tags/v1.0.0-beta.2
 ```
 
 This command is documentation only and has not been run. Do not force-push. Do not use `--all` or `--mirror`: the preserved development branch still contains the 445 MB reference blob.
 
-Observe the **Windows build and tests** workflow. Then run **Prepare beta draft** from GitHub Actions with tag `v1.0.0-beta.1`. It builds the tagged source, runs core tests, verifies packages, uploads artifacts, and creates a **draft prerelease** with [the beta notes](releases/1.0.0-beta.1.md). It does not publish automatically.
+Observe the **Windows build and tests** workflow. Then run **Prepare beta draft** from GitHub Actions with tag `v1.0.0-beta.2`. It builds the tagged source, runs core tests, verifies packages, uploads artifacts, and creates a **draft prerelease** with [the beta notes](releases/1.0.0-beta.2.md). It does not publish automatically.
 
 Alternatively, create a draft release in GitHub Releases, select the existing tag, mark it as a prerelease, paste the beta notes, and upload the four locally verified assets from one build directory. Keep the checksums paired with that exact build.
 

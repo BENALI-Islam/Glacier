@@ -2,7 +2,7 @@
   #define MyArch "x64"
 #endif
 #ifndef MyVersion
-  #define MyVersion "1.0.0-beta.1"
+  #define MyVersion "1.0.0-beta.2"
 #endif
 #ifndef MyFileVersion
   #define MyFileVersion "1.0.0.1"

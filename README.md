@@ -2,7 +2,7 @@
 
 Glacier is a native file manager for Windows 11 with a Finder-inspired glass interface and real Windows file operations.
 
-**First beta: 1.0.0-beta.1 · Windows 11 22H2+ · x64 · MIT licensed.**
+**Second beta: 1.0.0-beta.2 · Windows 11 22H2+ · x64 · MIT licensed.**
 
 ## Try the beta
 
@@ -12,7 +12,7 @@ The installer runs per user without administrator privileges. **Make Glacier my 
 
 The beta is unsigned. Windows may display a publisher or SmartScreen prompt. Compare the download's SHA-256 hash with `SHA256SUMS.txt`.
 
-See [release notes and known limits](docs/releases/1.0.0-beta.1.md) and [the beta test checklist](docs/version-1-test-plan.md).
+See [release notes and known limits](docs/releases/1.0.0-beta.2.md) and [the beta test checklist](docs/version-1-test-plan.md).
 
 ## Features
 
@@ -46,7 +46,7 @@ To build verified beta packages, install Inno Setup 6 or newer or provide an exi
 .\installer\build-release.ps1 -Platform x64
 ```
 
-Each packaging run creates fresh installer/ZIP assets under `artifacts/releases/1.0.0-beta.1/x64/`. See [packaging](installer/README.md) and [GitHub release preparation](docs/beta-release.md).
+Each packaging run creates fresh installer/ZIP assets under `artifacts/releases/1.0.0-beta.2/x64/`. See [packaging](installer/README.md) and [GitHub release preparation](docs/beta-release.md).
 
 UI tests need an unlocked interactive desktop and explicit opt-in for visual automation. [Verification status](docs/status.md) distinguishes passing checks from pending owner tests.
 
