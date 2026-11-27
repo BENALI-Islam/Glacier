@@ -454,7 +454,16 @@ public sealed partial class MainWindow
         PropertyChangedEventHandler handler = (_, args) =>
         {
             if (args.PropertyName == nameof(StorageVolumeViewModel.IsExpanded) && volume.IsExpanded)
-                DispatcherQueue.TryEnqueue(() => AnimateEntrance(panel));
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    AnimateEntrance(panel);
+                    // On narrow windows the details open below the visible area; bring their top into view.
+                    panel.StartBringIntoView(new BringIntoViewOptions
+                    {
+                        AnimationDesired = true, VerticalAlignmentRatio = 0.12,
+                        TargetRect = new Windows.Foundation.Rect(0, 0, Math.Max(1, panel.ActualWidth), Math.Min(320, Math.Max(1, panel.ActualHeight)))
+                    });
+                });
         };
         volume.PropertyChanged += handler;
         RoutedEventHandler? unloaded = null;

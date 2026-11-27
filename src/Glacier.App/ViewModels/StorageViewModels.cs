@@ -188,7 +188,7 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
         {
             var bytes = BytesFor(child.Categories);
             if (_category is not null && bytes == 0) continue;
-            var detail = $"{child.FileCount:N0} files" + (child.SkippedEntries > 0 ? " · partial" : string.Empty);
+            var detail = Count(child.FileCount, "file") + (child.SkippedEntries > 0 ? " · partial" : string.Empty);
             rows.Add(new StorageFolderRow(child, child.Name,
                 (child.SkippedEntries > 0 ? "≥ " : string.Empty) + EntryViewModel.FormatSize(bytes),
                 bytes * 100d / Math.Max(1, total), detail));
@@ -203,7 +203,7 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
             rows.Add(new StorageFolderRow(null, "Files in this folder", EntryViewModel.FormatSize(direct),
                 direct * 100d / Math.Max(1, total), "Excludes subfolders"));
         SyncRows(rows);
-        DetailSummary = $"{EntryViewModel.FormatSize(total)} logical file size · {folder.FileCount:N0} files" +
+        DetailSummary = $"{EntryViewModel.FormatSize(total)} logical file size · {Count(folder.FileCount, "file")}" +
             (folder.SkippedEntries > 0 ? $" · {folder.SkippedEntries:N0} inaccessible or linked entries skipped" : string.Empty) +
             (Folders.Count == 0 ? " · No matching files" : string.Empty);
         OnPropertyChanged(nameof(DetailPath));
@@ -226,6 +226,8 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
         current.Folder?.Path == next.Folder?.Path && current.Name == next.Name &&
         current.SizeText == next.SizeText && current.Detail == next.Detail &&
         Math.Abs(current.Percent - next.Percent) < 0.05;
+
+    private static string Count(long count, string noun) => $"{count:N0} {noun}{(count == 1 ? string.Empty : "s")}";
 
     private long BytesFor(IReadOnlyDictionary<string, long> categories) =>
         _category is null ? categories.Values.Sum() : categories.GetValueOrDefault(_category);
