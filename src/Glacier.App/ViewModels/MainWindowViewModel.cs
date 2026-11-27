@@ -715,7 +715,7 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
             return new OpResult(false, false, ["Another file operation is already running."]);
         if (Glacier.Indexing.StoragePathSafety.IsProtected(path, out var reason))
         {
-            RaiseError(reason);
+            RaiseNotice("This folder is protected", reason);
             return new OpResult(false, false, [reason]);
         }
         var target = new[] { new FsPath(path) };
@@ -1095,10 +1095,20 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
         }
     }
 
+    // Being refused by Windows (protected item, file in use) is not a malfunction. It is reported as a calm
+    // notice; anything else stays an error.
+    private static bool IsPermissionNotice(string message) =>
+        message.Contains(Glacier.Shell.LocalFileOperations.ProtectedMarker, StringComparison.OrdinalIgnoreCase) ||
+        message.Contains(Glacier.Shell.LocalFileOperations.InUseMarker, StringComparison.OrdinalIgnoreCase);
+
     private async Task HandleOperationResultAsync(OpResult result)
     {
         if (result.Errors.Count > 0)
-            RaiseError(string.Join(Environment.NewLine, result.Errors));
+        {
+            var message = string.Join(Environment.NewLine, result.Errors);
+            if (result.Errors.All(IsPermissionNotice)) RaiseNotice("Windows won\u2019t allow that", message);
+            else RaiseError(message);
+        }
         if (!result.Cancelled)
             await RefreshAsync();
     }
@@ -1244,6 +1254,10 @@ public partial class MainWindowViewModel : ObservableObject, IDisposable
     }
 
     private void RaiseError(string message) => ErrorOccurred?.Invoke(this, message);
+
+    // A heads-up that is not a failure (title, message); shown with a neutral, non-red treatment.
+    public event EventHandler<(string Title, string Message)>? NoticeOccurred;
+    private void RaiseNotice(string title, string message) => NoticeOccurred?.Invoke(this, (title, message));
 
     private sealed class ChangeObserver(Action changed) : IObserver<FsChange>
     {

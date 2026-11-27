@@ -243,8 +243,14 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
         var rows = items.Select(item => new StorageCategoryViewModel(RootPath, item.Name, EntryViewModel.FormatSize(item.Bytes),
                 Percent(item.Bytes * 100d / Math.Max(1, Used)), item.Color, item.Bytes / (double)denominator)).ToArray();
         if (Categories.SequenceEqual(rows)) return;
-        Categories.Clear();
-        foreach (var row in rows) Categories.Add(row);
+        // Updated in place. Clearing and refilling emptied the legend for a moment, which shrank the page and
+        // made the scroll position jump to the top every time indexing refreshed the numbers.
+        for (var index = 0; index < rows.Length; index++)
+        {
+            if (index >= Categories.Count) Categories.Add(rows[index]);
+            else if (!Categories[index].Equals(rows[index])) Categories[index] = rows[index];
+        }
+        while (Categories.Count > rows.Length) Categories.RemoveAt(Categories.Count - 1);
     }
 
     private static string CategoryColor(string name) => name switch

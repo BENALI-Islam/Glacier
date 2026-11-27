@@ -407,6 +407,35 @@ public sealed class NavigationAndStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task ProtectedFoldersProduceACalmNoticeNotAnError()
+    {
+        var vm = Create();
+        await vm.InitializeAsync(["glacier", _root]);
+        var errors = new List<string>();
+        var notices = new List<(string Title, string Message)>();
+        vm.ErrorOccurred += (_, message) => errors.Add(message);
+        vm.NoticeOccurred += (_, notice) => notices.Add(notice);
+        var result = await vm.TrashStorageFolderAsync(Environment.GetFolderPath(Environment.SpecialFolder.Windows));
+        Assert.False(result.Succeeded);
+        Assert.Empty(errors);
+        var notice = Assert.Single(notices);
+        Assert.Contains("protected", notice.Title, StringComparison.OrdinalIgnoreCase);
+        Assert.True(Directory.Exists(Environment.GetFolderPath(Environment.SpecialFolder.Windows)));
+    }
+
+    [Fact]
+    public void PermissionProblemsAreDescribedInPlainLanguage()
+    {
+        var protectedMessage = LocalFileOperations.Describe(@"C:\Windows\hosts", new UnauthorizedAccessException("Access to the path is denied."));
+        Assert.Contains("hosts", protectedMessage);
+        Assert.Contains(LocalFileOperations.ProtectedMarker, protectedMessage);
+        Assert.DoesNotContain("Access to the path", protectedMessage);
+        var inUse = LocalFileOperations.Describe(@"D:\dataeport.docx", new IOException("sharing", unchecked((int)0x80070020)));
+        Assert.Contains(LocalFileOperations.InUseMarker, inUse);
+        Assert.StartsWith("other.txt:", LocalFileOperations.Describe(@"D:\other.txt", new IOException("disk error")));
+    }
+
+    [Fact]
     public async Task SettingsSnapshotsKeepEveryPreference()
     {
         var vm = Create();

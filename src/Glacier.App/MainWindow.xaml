@@ -268,7 +268,36 @@ ame to match paths, or content:text to search inside files." KeyDown="OnSearchKe
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions><TextBox x:Name="AddressBox" AutomationProperties.AutomationId="AddressBox" AutomationProperties.Name="Address" Text="{Binding CurrentPath, Mode=OneWay}" KeyDown="OnAddressKeyDown" Background="Transparent" BorderThickness="0" Padding="8,6" MinWidth="0" MinHeight="32" VerticalAlignment="Center" FontSize="12" ToolTipService.ToolTip="{Binding CurrentPath}"/><Button Style="{StaticResource IconButtonStyle}" Click="OnAddressGoClicked" AutomationProperties.Name="Go to folder" ToolTipService.ToolTip="Go to folder" AutomationProperties.AutomationId="AddressGoButton" Grid.Column="1" Width="28" ><FontIcon Glyph="&#xE72A;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button></Grid>
    <Border Grid.Column="1" Style="{StaticResource GlassClusterStyle}" Padding="0" VerticalAlignment="Center"> <Button Style="{StaticResource IconButtonStyle}" Click="OnNewFolderClicked" AutomationProperties.Name="New folder" ToolTipService.ToolTip="New folder" AutomationProperties.AutomationId="NewFolderButton" x:Name="NewFolderButton" ><FontIcon Glyph="&#xE8F4;" FontFamily="{StaticResource SystemIconFont}" FontSize="16" /></Button></Border>
   </Grid>
-  <InfoBar x:Name="InlineFeedback" Grid.Row="2" IsOpen="False" IsClosable="True" Margin="20,0,20,12"/>
+  <InfoBar x:Name="InlineFeedback" Grid.Row="2" IsOpen="False" IsClosable="True" Margin="20,0,20,12" CornerRadius="14" Padding="4,2">
+   <InfoBar.Resources>
+    <ResourceDictionary>
+     <ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary x:Key="Light">
+       <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#F7FFFFFF"/>
+       <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#F7FFFFFF"/>
+       <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#F7FFFFFF"/>
+       <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#F7FFFFFF"/>
+       <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#1A000000"/>
+       <SolidColorBrush x:Key="InfoBarWarningSeverityIconBackground" Color="#FF9F0A"/>
+       <SolidColorBrush x:Key="InfoBarErrorSeverityIconBackground" Color="#FF453A"/>
+       <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#0A84FF"/>
+       <SolidColorBrush x:Key="InfoBarSuccessSeverityIconBackground" Color="#30B94D"/>
+      </ResourceDictionary>
+      <ResourceDictionary x:Key="Dark">
+       <SolidColorBrush x:Key="InfoBarInformationalSeverityBackgroundBrush" Color="#F22C2C2E"/>
+       <SolidColorBrush x:Key="InfoBarSuccessSeverityBackgroundBrush" Color="#F22C2C2E"/>
+       <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="#F22C2C2E"/>
+       <SolidColorBrush x:Key="InfoBarErrorSeverityBackgroundBrush" Color="#F22C2C2E"/>
+       <SolidColorBrush x:Key="InfoBarBorderBrush" Color="#33FFFFFF"/>
+       <SolidColorBrush x:Key="InfoBarWarningSeverityIconBackground" Color="#FF9F0A"/>
+       <SolidColorBrush x:Key="InfoBarErrorSeverityIconBackground" Color="#FF453A"/>
+       <SolidColorBrush x:Key="InfoBarInformationalSeverityIconBackground" Color="#0A84FF"/>
+       <SolidColorBrush x:Key="InfoBarSuccessSeverityIconBackground" Color="#30D158"/>
+      </ResourceDictionary>
+     </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+   </InfoBar.Resources>
+  </InfoBar>
   <Grid x:Name="ListViewHost" Grid.Row="3">
   <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <Grid x:Name="FileHeader" Padding="16,0" ColumnSpacing="12" SizeChanged="OnFileRowSizeChanged" Background="{ThemeResource ElevatedSurfaceBrush}">
@@ -386,7 +415,7 @@ ame to match paths, or content:text to search inside files." KeyDown="OnSearchKe
                     <ItemsControl ItemsSource="{Binding StorageVolumes}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource SurfaceCardStyle}" Padding="20" Margin="0,0,0,12" CornerRadius="12" SizeChanged="OnStorageCardSizeChanged">
+                                <Border Style="{StaticResource SurfaceCardStyle}" Padding="20" Margin="0,0,0,12" CornerRadius="12" CanBeScrollAnchor="True" SizeChanged="OnStorageCardSizeChanged">
                                     <StackPanel Spacing="12">
                                         <Grid ColumnSpacing="16">
                                             <Grid.ColumnDefinitions>

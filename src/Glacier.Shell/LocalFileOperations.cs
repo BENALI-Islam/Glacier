@@ -71,7 +71,7 @@ public sealed class LocalFileOperations : IFileOperations
                 {
                     if (ex is OperationCanceledException)
                         return new OpResult(false, true, errors);
-                    errors.Add($"{path}: {ex.Message}");
+                    errors.Add(Describe(path, ex));
                 }
             }
 
@@ -86,6 +86,24 @@ public sealed class LocalFileOperations : IFileOperations
         {
             _operationGate.Release();
         }
+    }
+
+    // Plain-language reasons instead of raw exception text. The wording is also how the app recognises
+    // "you are not allowed to do this" (shown as a calm notice) versus a genuine failure.
+    public const string ProtectedMarker = "protected by Windows";
+    public const string InUseMarker = "in use by another program";
+
+    public static string Describe(string path, Exception ex)
+    {
+        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        if (string.IsNullOrEmpty(name)) name = path;
+        return ex switch
+        {
+            UnauthorizedAccessException => $"\u201C{name}\u201D is {ProtectedMarker} or needs administrator permission, so it can\u2019t be moved to the Trash.",
+            IOException when ex.HResult is unchecked((int)0x80070020) or unchecked((int)0x80070021) =>
+                $"\u201C{name}\u201D is {InUseMarker}. Close it and try again.",
+            _ => $"{name}: {ex.Message}"
+        };
     }
 
     public async Task<OpResult> RenameAsync(FsPath path, string newName, CancellationToken ct = default)

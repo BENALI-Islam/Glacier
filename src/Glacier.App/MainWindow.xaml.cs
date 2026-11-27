@@ -84,6 +84,8 @@ public sealed partial class MainWindow : Window
         Root.Loaded += OnRootLoaded;
         _viewModel.Theme.Changed += OnThemeChanged;
         _viewModel.ErrorOccurred += OnErrorOccurred;
+        _viewModel.NoticeOccurred += (_, notice) => DispatcherQueue.TryEnqueue(() =>
+            ShowFeedback(InfoBarSeverity.Warning, notice.Title, notice.Message));
         _viewModel.ViewModeChanged += OnViewModeChanged;
         _viewModel.AppearanceChanged += OnAppearanceChanged;
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -125,6 +127,15 @@ public sealed partial class MainWindow : Window
         await _viewModel.InitializeAsync(Environment.GetCommandLineArgs());
         if (!_windowClosed) _driveRefreshTimer.Start();
         ApplyViewMode();
+        // Visual QA aid: GLACIER_DEMO_NOTICE=warning|error|info shows a sample banner that stays until closed.
+        if (Environment.GetEnvironmentVariable("GLACIER_DEMO_NOTICE") is { Length: > 0 } demo)
+        {
+            ShowFeedback(demo == "error" ? InfoBarSeverity.Error : demo == "info" ? InfoBarSeverity.Informational : InfoBarSeverity.Warning,
+                demo == "error" ? "Couldn’t complete that action" : "Windows won’t allow that",
+                demo == "error" ? "The folder ‘D:/Missing’ is unavailable."
+                    : "“notes.txt” is protected by Windows or needs administrator permission, so it can’t be moved to the Trash.");
+            _feedbackTimer?.Stop();
+        }
     }
 
     private async void OnDriveRefreshTick(DispatcherQueueTimer sender, object args)
@@ -478,7 +489,7 @@ public sealed partial class MainWindow : Window
         if ((sender as FrameworkElement)?.DataContext is not StorageFolderRow { Folder: { } folder } || _dialogOpen) return;
         if (Glacier.Indexing.StoragePathSafety.IsProtected(folder.Path, out var reason))
         {
-            OnErrorOccurred(this, reason);
+            ShowFeedback(InfoBarSeverity.Warning, "This folder is protected", reason);
             return;
         }
         var panel = new StackPanel { Spacing = 10 };

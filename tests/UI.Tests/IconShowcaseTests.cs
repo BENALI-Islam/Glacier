@@ -168,6 +168,49 @@ public sealed class IconShowcaseTests
         }
     }
 
+    // Captures the status banner (warning, error, info) in both themes for visual review.
+    [ShowcaseFact]
+    public void CapturesTheStatusBanners()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() => { try { BannerShots(); } catch (Exception ex) { failure = ex; } });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    private void BannerShots()
+    {
+        var output = Environment.GetEnvironmentVariable("GLACIER_TEST_ARTIFACTS")!;
+        foreach (var kind in new[] { "warning", "error", "info" })
+        {
+            var data = Path.Combine(output, "banner-data-" + kind);
+            if (Directory.Exists(data)) Directory.Delete(data, true);
+            Environment.SetEnvironmentVariable("GLACIER_DEMO_NOTICE", kind);
+            using var app = Application.Launch(Environment.GetEnvironmentVariable("GLACIER_APP_EXE")!,
+                $"\"{Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)}\" --data-dir \"{data}\" --no-elevation");
+            using var automation = new UIA3Automation();
+            try
+            {
+                var window = Retry.WhileNull(() => app.GetMainWindow(automation), TimeSpan.FromSeconds(30), TimeSpan.FromMilliseconds(100), throwOnTimeout: true).Result!;
+                window.SetForeground();
+                window.Patterns.Window.Pattern.SetWindowVisualState(WindowVisualState.Normal);
+                window.Patterns.Transform.Pattern.Resize(1100, 720);
+                foreach (var theme in new[] { "Light", "Dark" })
+                {
+                    Retry.WhileNull(() => window.FindFirstDescendant(cf => cf.ByAutomationId("AppearanceMenu")), TimeSpan.FromSeconds(10), throwOnTimeout: true).Result!.AsButton().Invoke();
+                    Retry.WhileNull(() => window.FindFirstDescendant(cf => cf.ByAutomationId("Theme" + theme)), TimeSpan.FromSeconds(5), throwOnTimeout: true).Result!.Patterns.Invoke.Pattern.Invoke();
+                    Thread.Sleep(1200);
+                    using var capture = Capture.Element(window);
+                    capture.ToFile(Path.Combine(output, $"banner-{kind}-{theme.ToLowerInvariant()}.png"));
+                }
+            }
+            finally { try { if (!app.HasExited) app.Kill(); } catch (Exception) { } }
+        }
+        Environment.SetEnvironmentVariable("GLACIER_DEMO_NOTICE", null);
+    }
+
     private static void Photo(string path, Color from, Color to, int width, int height, ImageFormat format)
     {
         using var bitmap = new Bitmap(width, height);
