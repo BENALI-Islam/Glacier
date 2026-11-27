@@ -11,10 +11,16 @@
       "glacier.core": {
         "type": "Project"
       },
+      "glacier.indexing": {
+        "type": "Project",
+        "dependencies": {
+          "Glacier.Core": "[1.0.0-beta.1, )"
+        }
+      },
       "glacier.registration": {
         "type": "Project",
         "dependencies": {
-          "Glacier.Core": "[1.0.0, )"
+          "Glacier.Core": "[1.0.0-beta.1, )"
         }
       }
     },
