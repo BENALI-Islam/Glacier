@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest an improvement to Glacier
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Glacier to do?
+    validations:
+      required: true
+  - type: input
+    id: reference
+    attributes:
+      label: Similar behavior elsewhere (optional)
+      placeholder: For example, how Finder does it

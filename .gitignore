@@ -18,6 +18,8 @@ spec-extracted.txt
 /macOS 27 (Community).fig
 /macOS 27 (Community).zip
 /web/
+*.dmg
+*.fig
 
 # Local diagnostics, signing material and machine configuration.
 *.log

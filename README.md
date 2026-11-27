@@ -1,4 +1,4 @@
-<p align="center"><img src="glacier-icon.svg" width="128" alt="Glacier icon"></p>
+<p align="center"><img src="docs/assets/glacier-icon.svg" width="128" alt="Glacier icon"></p>
 
 <h1 align="center">Glacier</h1>
 
@@ -31,7 +31,7 @@ See [release notes and known limits](docs/releases/1.0.0-beta.2.md) and [the bet
 
 Fast indexing reads each NTFS drive's file table directly (a one-time Windows administrator prompt; the app itself never runs elevated) and falls back to a folder scan if declined.
 
-True Miller columns, richer media/PDF thumbnails, native shell context menus, a dedicated Trash view, and privileged NTFS indexing remain planned. Storage reports logical file bytes and skipped entries; capacity/free space come from Windows. Hardware, shell integration, accessibility, and ARM64 still need broader testing.
+True Miller columns, richer media/PDF thumbnails (currently off by default), native shell context menus, and a dedicated Trash view remain planned. Storage reports logical file bytes and skipped entries; capacity/free space come from Windows. Hardware, shell integration, accessibility, and ARM64 still need broader testing.
 
 ## Build from source
 
