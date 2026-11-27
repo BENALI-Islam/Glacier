@@ -227,6 +227,9 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
         current.SizeText == next.SizeText && current.Detail == next.Detail &&
         Math.Abs(current.Percent - next.Percent) < 0.05;
 
+    // A tiny share is "<0.1%", never a misleading "0%".
+    private static string Percent(double value) => value > 0 && value < 0.1 ? "<0.1%" : $"{value:0.#}%";
+
     private static string Count(long count, string noun) => $"{count:N0} {noun}{(count == 1 ? string.Empty : "s")}";
 
     private long BytesFor(IReadOnlyDictionary<string, long> categories) =>
@@ -238,7 +241,7 @@ public sealed class StorageVolumeViewModel : ObservableObject, IDisposable
         // Logical file sizes may exceed allocated space (sparse/compressed/hard-linked files).
         var denominator = Math.Max(1, Math.Max(_volume.TotalBytes, items.Sum(item => item.Bytes) + _volume.FreeBytes));
         var rows = items.Select(item => new StorageCategoryViewModel(RootPath, item.Name, EntryViewModel.FormatSize(item.Bytes),
-                $"{item.Bytes * 100d / Math.Max(1, Used):0.#}%", item.Color, item.Bytes / (double)denominator)).ToArray();
+                Percent(item.Bytes * 100d / Math.Max(1, Used)), item.Color, item.Bytes / (double)denominator)).ToArray();
         if (Categories.SequenceEqual(rows)) return;
         Categories.Clear();
         foreach (var row in rows) Categories.Add(row);

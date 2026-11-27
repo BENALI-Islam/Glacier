@@ -15,7 +15,7 @@
   <Style x:Key="SidebarButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietButtonStyle}"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="MinHeight" Value="30"/><Setter Property="Padding" Value="10,4"/></Style>
   <Style x:Key="FileListItemStyle" TargetType="ListViewItem" BasedOn="{StaticResource FileItemStyle}"/>
  </Grid.Resources>
- <Grid.RowDefinitions><RowDefinition x:Name="CaptionRow" Height="64"/><RowDefinition x:Name="CompactToolbarRow" Height="0"/><RowDefinition Height="32"/><RowDefinition Height="*"/><RowDefinition x:Name="FooterRow" Height="68"/></Grid.RowDefinitions>
+ <Grid.RowDefinitions><RowDefinition x:Name="CaptionRow" Height="64"/><RowDefinition x:Name="CompactToolbarRow" Height="0"/><RowDefinition x:Name="MenuRow" Height="32"/><RowDefinition Height="*"/><RowDefinition x:Name="FooterRow" Height="68"/></Grid.RowDefinitions>
  <Grid.ColumnDefinitions><ColumnDefinition x:Name="SidebarColumn" Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
  <Border x:Name="WindowSurface" Grid.RowSpan="5" Grid.ColumnSpan="2" Background="{ThemeResource PageBrush}" CornerRadius="{StaticResource WindowCornerRadius}" BorderBrush="{ThemeResource GlassRimBrush}" BorderThickness="1" IsHitTestVisible="False"/>
  <Button x:Name="SidebarDismiss" Grid.Row="1" Grid.RowSpan="4" Grid.ColumnSpan="2" Visibility="Collapsed" Background="{ThemeResource OverlayBrush}" BorderThickness="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Click="OnSidebarDismissClicked" AutomationProperties.Name="Close navigation" Canvas.ZIndex="40"/>
@@ -169,7 +169,7 @@ ame to match paths, or content:text to search inside files." KeyDown="OnSearchKe
         </ScrollViewer>
 
 
- <MenuBar Grid.Row="2" Grid.Column="1" Margin="12,0" Padding="0" AutomationProperties.AutomationId="ExplorerMenuBar">
+ <MenuBar x:Name="ExplorerMenu" Grid.Row="2" Grid.Column="1" Margin="12,0" Padding="0" AutomationProperties.AutomationId="ExplorerMenuBar">
   <MenuBarItem Title="File">
    <MenuFlyoutItem Text="New tab" KeyboardAcceleratorTextOverride="Ctrl+T" Click="OnNewTabClicked"/>
    <MenuFlyoutItem Text="New folder" KeyboardAcceleratorTextOverride="Ctrl+Shift+N" IsEnabled="{Binding CanEditFolder}" Click="OnNewFolderClicked"/>
@@ -252,13 +252,13 @@ ame to match paths, or content:text to search inside files." KeyDown="OnSearchKe
   <Grid.RowDefinitions><RowDefinition Height="36"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <Grid x:Name="FileHeader" Padding="16,0" ColumnSpacing="12" SizeChanged="OnFileRowSizeChanged" Background="{ThemeResource ElevatedSurfaceBrush}">
     <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition Width="*"/><ColumnDefinition Width="160"/><ColumnDefinition Width="88"/><ColumnDefinition Width="112"/></Grid.ColumnDefinitions>
-    <Button Grid.Column="1" Style="{StaticResource QuietButtonStyle}" Tag="Name" Click="OnSortHeaderClicked" HorizontalAlignment="Left" MinHeight="28" Padding="4,0" AutomationProperties.AutomationId="SortHeaderName" AutomationProperties.Name="Sort by name">
+    <Button Grid.Column="1" Style="{StaticResource QuietButtonStyle}" Tag="Name" Click="OnSortHeaderClicked" HorizontalAlignment="Left" MinHeight="28" Padding="0" AutomationProperties.AutomationId="SortHeaderName" AutomationProperties.Name="Sort by name">
      <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Name" Style="{StaticResource LabelTextStyle}" VerticalAlignment="Center"/><FontIcon Glyph="{Binding NameSortGlyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="10" Foreground="{ThemeResource AccentTextBrush}"/></StackPanel></Button>
-    <Button Grid.Column="2" Style="{StaticResource QuietButtonStyle}" Tag="Modified" Click="OnSortHeaderClicked" HorizontalAlignment="Left" MinHeight="28" Padding="4,0" AutomationProperties.AutomationId="SortHeaderModified" AutomationProperties.Name="Sort by date modified">
+    <Button Grid.Column="2" Style="{StaticResource QuietButtonStyle}" Tag="Modified" Click="OnSortHeaderClicked" HorizontalAlignment="Left" MinHeight="28" Padding="0" AutomationProperties.AutomationId="SortHeaderModified" AutomationProperties.Name="Sort by date modified">
      <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Modified" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center"/><FontIcon Glyph="{Binding ModifiedSortGlyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="10" Foreground="{ThemeResource AccentTextBrush}"/></StackPanel></Button>
-    <Button Grid.Column="3" Style="{StaticResource QuietButtonStyle}" Tag="Size" Click="OnSortHeaderClicked" HorizontalAlignment="Right" MinHeight="28" Padding="4,0" AutomationProperties.AutomationId="SortHeaderSize" AutomationProperties.Name="Sort by size">
+    <Button Grid.Column="3" Style="{StaticResource QuietButtonStyle}" Tag="Size" Click="OnSortHeaderClicked" HorizontalAlignment="Right" MinHeight="28" Padding="0" AutomationProperties.AutomationId="SortHeaderSize" AutomationProperties.Name="Sort by size">
      <StackPanel Orientation="Horizontal" Spacing="6"><FontIcon Glyph="{Binding SizeSortGlyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="10" Foreground="{ThemeResource AccentTextBrush}"/><TextBlock Text="Size" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center"/></StackPanel></Button>
-    <Button Grid.Column="4" Style="{StaticResource QuietButtonStyle}" Tag="Kind" Click="OnSortHeaderClicked" HorizontalAlignment="Left" MinHeight="28" Padding="4,0" AutomationProperties.AutomationId="SortHeaderKind" AutomationProperties.Name="Sort by kind">
+    <Button Grid.Column="4" Style="{StaticResource QuietButtonStyle}" Tag="Kind" Click="OnSortHeaderClicked" HorizontalAlignment="Left" MinHeight="28" Padding="0" AutomationProperties.AutomationId="SortHeaderKind" AutomationProperties.Name="Sort by kind">
      <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="Kind" Style="{StaticResource MetadataTextStyle}" VerticalAlignment="Center"/><FontIcon Glyph="{Binding KindSortGlyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="10" Foreground="{ThemeResource AccentTextBrush}"/></StackPanel></Button>
   </Grid>
   <ListView x:Name="FileListView" Grid.Row="1" AutomationProperties.AutomationId="FileListView" ItemsSource="{Binding Entries}" SelectionMode="Extended" SelectionChanged="OnFileSelectionChanged" ItemContainerStyle="{StaticResource FileItemStyle}" ScrollViewer.HorizontalScrollMode="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -446,7 +446,7 @@ ame to match paths, or content:text to search inside files." KeyDown="OnSearchKe
                                                 <TextBlock Grid.Column="1" Text="{Binding DetailPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{Binding DetailPath}" />
                                                 <Button Grid.Column="2" Content="Open folder" Click="OnStorageOpenFolderClicked" />
                                             </Grid>
-                                            <ProgressBar IsIndeterminate="True" Visibility="{Binding CancelVisibility}" />
+                                            <ProgressBar IsIndeterminate="True" Visibility="{Binding CancelVisibility}" Foreground="{ThemeResource AccentBrush}" Background="{ThemeResource SoftSeparatorBrush}" CornerRadius="3" />
                                             <TextBlock Text="{Binding DetailSummary}" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource SecondaryTextBrush}" />
                                             <Button Content="{Binding PauseLabel}" AutomationProperties.AutomationId="CancelStorageScan" Visibility="{Binding CancelVisibility}" Click="OnStorageCancelClicked" />
                                             <ListView ItemsSource="{Binding Folders}" MaxHeight="440" SelectionMode="None" IsItemClickEnabled="True"
@@ -459,7 +459,7 @@ ame to match paths, or content:text to search inside files." KeyDown="OnSearchKe
                                                             <FontIcon Glyph="{Binding Glyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="22" Foreground="{ThemeResource FolderBrush}" />
                                                             <StackPanel Grid.Column="1" Spacing="4">
                                                                 <TextBlock Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
-                                                                <ProgressBar Value="{Binding Percent}" Maximum="100" Height="4" />
+                                                                <ProgressBar Value="{Binding Percent}" Maximum="100" MinHeight="6" Height="6" CornerRadius="3" Foreground="{ThemeResource AccentBrush}" Background="{ThemeResource SoftSeparatorBrush}" />
                                                                 <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="11" Foreground="{ThemeResource SecondaryTextBrush}" />
                                                             </StackPanel>
                                                             <TextBlock Grid.Column="2" Text="{Binding SizeText}" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" />

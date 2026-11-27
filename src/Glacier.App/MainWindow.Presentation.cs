@@ -240,6 +240,10 @@ public sealed partial class MainWindow
         var splitTools = toolbarWidth < 900;
         SidebarColumn.Width = new GridLength(!compact && _sidebarOpen ? sidebarWidth : 0);
         CaptionRow.Height = new GridLength(compact ? 44 : 64);
+        // The File/Edit/View/Go bar duplicates the toolbar's Actions menu; on a phone-width window the
+        // 32 px are better spent on files.
+        MenuRow.Height = new GridLength(compact ? 0 : 32);
+        ExplorerMenu.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         CompactToolbarRow.Height = new GridLength(compact ? 108 : splitTools ? 50 : 0);
         CaptionHost.Width = compact ? double.NaN : captionWidth;
         CaptionHost.HorizontalAlignment = compact ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
