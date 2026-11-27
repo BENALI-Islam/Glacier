@@ -84,6 +84,44 @@ public sealed class StorageSearchTests : IDisposable
     }
 
     [Fact]
+    public async Task PathTermsMatchTheParentFolderAndTheNameQuickly()
+    {
+        await using var index = Create();
+        await index.StartAsync();
+        Assert.Equal(["Report-final.docx"], (await Query(index, @"docs\archive\Report-final")).Select(hit => hit.Entry.Name));
+        Assert.Equal(["Report-final.docx"], (await Query(index, @"archive\final")).Select(hit => hit.Entry.Name));
+        Assert.Empty(await Query(index, @"music\Report-final"));           // right name, wrong parent folder
+        Assert.Equal(["Report-final.docx"], (await Query(index, Path.Combine(Root, "docs", "archive") + @"\Report")).Select(hit => hit.Entry.Name));
+        // A trailing separator means "everything inside such a folder".
+        var inside = (await Query(index, @"music\")).Select(hit => hit.Entry.Name).Order().ToArray();
+        Assert.Equal(new[] { "my report song.mp3", "song.MP3" }.Order(), inside);
+        Assert.Equal(["my report song.mp3"], (await Query(index, @"music\ song report")).Select(hit => hit.Entry.Name));
+    }
+
+    [Fact]
+    public async Task SearchAnswersFromTheIndexedPartWhileTheDriveIsStillBeingBuilt()
+    {
+        for (var number = 0; number < 40; number++) Touch($"batch{number:00}", $"unique-item-{number:00}.txt");
+        await using var index = new PersistentStorageIndex(Cache,
+            () => [new StorageVolume("Fixture", Root, "NTFS", StorageVolumeKind.Local, 100000, 90000, [])],
+            _ => new FakeJournal(), false, new StorageIndexOptions(SliceMilliseconds: 1, RestMilliseconds: 200));
+        await index.StartAsync();
+        IReadOnlyList<SearchHit>? hits = null;
+        var complete = true;
+        await Until(() =>
+        {
+            hits = index.SearchNames(new SearchQuery("unique-item", new FsPath(Root), 250), default, out complete, allowPartial: true);
+            return hits is { Count: > 0 };
+        });
+        Assert.False(complete);                    // answered while indexing, from what exists so far
+        Assert.True(hits!.Count < 40);
+        Assert.Null(index.SearchNames(new SearchQuery("unique-item", new FsPath(Root), 250), default)); // strict mode still waits
+        // Once indexing completes the same query returns everything.
+        await Until(() => index.Volumes[0].State == StorageIndexState.Ready &&
+            index.SearchNames(new SearchQuery("unique-item", new FsPath(Root), 250), default) is { Count: 40 });
+    }
+
+    [Fact]
     public async Task LimitKeepsTheBestMatchesNotJustTheFirstFound()
     {
         for (var number = 0; number < 300; number++) Touch("bulk", $"xx-notes-{number:000}.log");

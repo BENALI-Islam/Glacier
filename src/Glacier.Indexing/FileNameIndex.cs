@@ -9,13 +9,23 @@ internal sealed class ParsedQuery
 {
     public string[] Terms { get; }
     public string[] PathTerms { get; }
+    // The words the user typed as plain terms (without the name part of any path term): what content search reads.
+    public string[] ContentTerms { get; }
+    // A term such as installer\Glacier-Setup is split at its last separator: "Glacier-Setup" becomes an ordinary
+    // name term (so it can drive the vectorised scan) and "installer" must end the file's directory path.
+    // A term ending in a separator (Users\islam\) means "anything inside such a folder".
+    public string[] PathPrefixes { get; }
+    public bool[] PrefixIsContainer { get; }
     // Literal substring used to drive the vectorised scan (the most selective one). Empty = scan all.
     public string Drive { get; }
 
-    private ParsedQuery(string[] terms, string[] pathTerms, string drive)
+    private ParsedQuery(string[] terms, string[] contentTerms, string[] pathTerms, string[] prefixes, bool[] containers, string drive)
     {
         Terms = terms;
+        ContentTerms = contentTerms;
         PathTerms = pathTerms;
+        PathPrefixes = prefixes;
+        PrefixIsContainer = containers;
         Drive = drive;
     }
 
@@ -24,6 +34,9 @@ internal sealed class ParsedQuery
         if (string.IsNullOrWhiteSpace(text)) return null;
         var names = new List<string>();
         var paths = new List<string>();
+        var contentTerms = new List<string>();
+        var prefixes = new List<string>();
+        var containers = new List<bool>();
         var current = new System.Text.StringBuilder();
         var quoted = false;
         void Flush()
@@ -31,7 +44,13 @@ internal sealed class ParsedQuery
             if (current.Length == 0) return;
             var token = current.ToString().Replace('/', '\\');
             current.Clear();
-            (token.Contains('\\') ? paths : names).Add(token);
+            if (!token.Contains('\\')) { names.Add(token); contentTerms.Add(token); return; }
+            paths.Add(token);
+            var separator = token.LastIndexOf('\\');
+            var prefix = token[..separator].Trim('\\');
+            var tail = token[(separator + 1)..];
+            if (prefix.Length > 0) { prefixes.Add(prefix); containers.Add(tail.Length == 0); }
+            if (tail.Length > 0) names.Add(tail);
         }
         foreach (var character in text)
         {
@@ -47,7 +66,7 @@ internal sealed class ParsedQuery
         foreach (var term in names)
             foreach (var run in term.Split(['*', '?'], StringSplitOptions.RemoveEmptyEntries))
                 if (run.Length > drive.Length) drive = run;
-        return new ParsedQuery(names.ToArray(), paths.ToArray(), drive);
+        return new ParsedQuery(names.ToArray(), contentTerms.ToArray(), paths.ToArray(), prefixes.ToArray(), containers.ToArray(), drive);
     }
 
     // Returns a rank (higher is better) or -1 when the name does not satisfy every term.
@@ -70,14 +89,23 @@ internal sealed class ParsedQuery
         return total / Terms.Length;
     }
 
-    public bool PathMatches(string directory, ReadOnlySpan<char> name)
+    // True when the directory satisfies every path prefix (evaluated once per folder, not once per file).
+    public bool DirectoryMatches(string directory)
     {
-        if (PathTerms.Length == 0) return true;
-        var full = Path.Join(directory.AsSpan(), name);
-        foreach (var term in PathTerms)
-            if (full.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0) return false;
+        if (PathPrefixes.Length == 0) return true;
+        var trimmed = directory.TrimEnd('\\');
+        for (var index = 0; index < PathPrefixes.Length; index++)
+        {
+            var prefix = PathPrefixes[index];
+            var ok = PrefixIsContainer[index]
+                ? directory.Contains(prefix, StringComparison.OrdinalIgnoreCase)
+                : trimmed.EndsWith(prefix, StringComparison.OrdinalIgnoreCase);
+            if (!ok) return false;
+        }
         return true;
     }
+
+    public bool PathMatches(string directory, ReadOnlySpan<char> name) => DirectoryMatches(directory);
 
     public static bool WildcardMatch(ReadOnlySpan<char> text, ReadOnlySpan<char> pattern)
     {
@@ -134,6 +162,7 @@ internal sealed class FileNameIndex
 
     public long Version => Interlocked.Read(ref _version);
 
+    // Entries currently held (tombstones excluded); cheap, used to decide whether a partial index has anything to offer.
     public long LiveCount
     {
         get
@@ -309,11 +338,40 @@ internal sealed class FileNameIndex
                 }
             }
 
+            // Scope and path prefixes are decided once per folder; each entry then costs one array lookup.
+            bool[]? slotOk = null;
+            if (scope is not null || query.PathPrefixes.Length > 0)
+            {
+                var mask = new bool[_slots];
+                void Fill(int slot)
+                {
+                    var path = _paths[slot];
+                    mask[slot] = path is not null && (scope is null || IsWithin(path, scope)) && query.DirectoryMatches(path);
+                }
+                if (_slots > 20_000) Parallel.For(0, _slots, new ParallelOptions { CancellationToken = ct }, Fill);
+                else for (var slot = 0; slot < _slots; slot++) Fill(slot);
+                slotOk = mask;
+            }
+
             var merged = new List<Candidate>();
-            if (ranges.Sum(range => _chunks[range.Chunk].Used) < ParallelThreshold)
+            if (query.Drive.Length == 0 && slotOk is not null)
+            {
+                // Nothing literal to scan for (for example "Users\islam\"): visit only the matching folders' entries.
+                var heap = NewHeap();
+                for (var slot = 0; slot < _slots; slot++)
+                {
+                    if (!slotOk[slot] || _spans[slot].Chunk < 0) continue;
+                    if ((slot & 0xFFF) == 0) ct.ThrowIfCancellationRequested();
+                    var span = _spans[slot];
+                    for (var entry = span.First; entry < span.First + span.Count; entry++)
+                        Consider(span.Chunk, entry, query, slotOk, limit, heap);
+                }
+                merged.AddRange(Drain(heap));
+            }
+            else if (ranges.Sum(range => _chunks[range.Chunk].Used) < ParallelThreshold)
             {
                 var heap = NewHeap();
-                foreach (var range in ranges) ScanRange(range.Chunk, range.From, range.To, query, scope, limit, heap, ct);
+                foreach (var range in ranges) ScanRange(range.Chunk, range.From, range.To, query, slotOk, limit, heap, ct);
                 merged.AddRange(Drain(heap));
             }
             else
@@ -325,7 +383,7 @@ internal sealed class FileNameIndex
                     MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2)
                 }, () => NewHeap(), (range, _, heap) =>
                 {
-                    ScanRange(range.Chunk, range.From, range.To, query, scope, limit, heap, ct);
+                    ScanRange(range.Chunk, range.From, range.To, query, slotOk, limit, heap, ct);
                     return heap;
                 }, heap => { lock (gate) merged.AddRange(Drain(heap)); });
             }
@@ -384,35 +442,35 @@ internal sealed class FileNameIndex
             ((meta >> FlagShift) & 1) != 0, ((meta >> FlagShift) & 2) != 0, candidate.Score);
     }
 
-    private void ScanRange(int chunkIndex, int firstEntry, int endEntry, ParsedQuery query, string? scope, int limit,
+    private void Consider(int chunkIndex, int entry, ParsedQuery query, bool[]? slotOk, int limit,
+        PriorityQueue<Candidate, (double, int)> heap)
+    {
+        var chunk = _chunks[chunkIndex];
+        var meta = chunk.Meta[entry];
+        var slot = meta & SlotMask;
+        if (slot == SlotMask || (slotOk is not null && !slotOk[slot])) return;
+        var start = chunk.Starts[entry];
+        var length = (entry + 1 < chunk.Count ? chunk.Starts[entry + 1] : chunk.Used) - start - 1;
+        var score = query.Score(chunk.Chars.AsSpan(start, length));
+        if (score < 0) return;
+        var priority = (score, -length);
+        if (heap.Count >= limit)
+        {
+            heap.TryPeek(out _, out var worst);
+            if (priority.CompareTo(worst) <= 0) return;
+            heap.EnqueueDequeue(new Candidate(score, length, chunkIndex, entry), priority);
+        }
+        else heap.Enqueue(new Candidate(score, length, chunkIndex, entry), priority);
+    }
+
+    private void ScanRange(int chunkIndex, int firstEntry, int endEntry, ParsedQuery query, bool[]? slotOk, int limit,
         PriorityQueue<Candidate, (double, int)> heap, CancellationToken ct)
     {
         var chunk = _chunks[chunkIndex];
         var charFrom = chunk.Starts[firstEntry];
         var charTo = endEntry < chunk.Count ? chunk.Starts[endEntry] : chunk.Used;
 
-        void Evaluate(int entry)
-        {
-            var meta = chunk.Meta[entry];
-            var slot = meta & SlotMask;
-            if (slot == SlotMask) return;
-            var directory = _paths[slot];
-            if (directory is null) return;
-            if (scope is not null && !IsWithin(directory, scope)) return;
-            var start = chunk.Starts[entry];
-            var length = (entry + 1 < chunk.Count ? chunk.Starts[entry + 1] : chunk.Used) - start - 1;
-            var name = chunk.Chars.AsSpan(start, length);
-            var score = query.Score(name);
-            if (score < 0 || !query.PathMatches(directory, name)) return;
-            var priority = (score, -length);
-            if (heap.Count >= limit)
-            {
-                heap.TryPeek(out _, out var worst);
-                if (priority.CompareTo(worst) <= 0) return;
-                heap.EnqueueDequeue(new Candidate(score, length, chunkIndex, entry), priority);
-            }
-            else heap.Enqueue(new Candidate(score, length, chunkIndex, entry), priority);
-        }
+        void Evaluate(int entry) => Consider(chunkIndex, entry, query, slotOk, limit, heap);
 
         if (query.Drive.Length == 0)
         {

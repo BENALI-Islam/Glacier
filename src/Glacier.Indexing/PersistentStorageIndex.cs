@@ -998,8 +998,14 @@ public sealed class PersistentStorageIndex : IStorageIndex, IAsyncDisposable
 
     // Instant search over the in-memory name index. Returns null when the index cannot answer yet
     // (volume still being indexed, folder outside every indexed volume), so callers can fall back.
-    public IReadOnlyList<SearchHit>? SearchNames(SearchQuery query, CancellationToken ct)
+    public IReadOnlyList<SearchHit>? SearchNames(SearchQuery query, CancellationToken ct) =>
+        SearchNames(query, ct, out _, allowPartial: false);
+
+    // allowPartial: answer from whatever has been indexed so far (instantly) while a drive is still being built;
+    // `complete` then says whether the answer can be trusted to be everything.
+    public IReadOnlyList<SearchHit>? SearchNames(SearchQuery query, CancellationToken ct, out bool complete, bool allowPartial)
     {
+        complete = false;
         if (!_options.IndexFileNames || ParsedQuery.Parse(query.Text) is not { } parsed) return null;
         var limit = Math.Max(1, query.Limit);
         VolumeSession[] targets;
@@ -1009,13 +1015,18 @@ public sealed class PersistentStorageIndex : IStorageIndex, IAsyncDisposable
             if (query.Scope is not null)
             {
                 scope = Normalize(query.Scope.Value);
-                if (FindSession(scope) is not { Complete: true, NamesReady: true } session ||
-                    !session.Nodes.TryGetValue(scope, out var scopeNode) || !scopeNode.Scanned) return null;
+                if (FindSession(scope) is not { } session || !session.Nodes.TryGetValue(scope, out var scopeNode)) return null;
+                complete = session is { Complete: true, NamesReady: true } && scopeNode.Scanned;
+                if (!complete && (!allowPartial || session.Names.LiveCount == 0)) return null;
                 targets = [session];
+                // The whole volume is the scope: no per-folder scope test is needed.
+                if (scope.Equals(session.Root, StringComparison.OrdinalIgnoreCase)) scope = null;
             }
             else
             {
-                targets = _sessions.Values.Where(session => session is { Complete: true, NamesReady: true }).ToArray();
+                var ready = _sessions.Values.Where(item => item is { Complete: true, NamesReady: true }).ToArray();
+                complete = ready.Length == _sessions.Count(item => item.Value.State != StorageIndexState.Unavailable && !item.Value.Paused);
+                targets = allowPartial ? _sessions.Values.Where(item => item.Names.LiveCount > 0).ToArray() : ready;
                 if (targets.Length == 0) return null;
             }
         }

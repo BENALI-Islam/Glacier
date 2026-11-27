@@ -35,7 +35,7 @@ internal static class ContentSearch
     public static async IAsyncEnumerable<SearchHit> SearchAsync(IEnumerable<string> files, ParsedQuery query, int limit,
         [EnumeratorCancellation] CancellationToken ct)
     {
-        var terms = query.Terms.Select(term => term.Replace("*", string.Empty).Replace("?", string.Empty))
+        var terms = query.ContentTerms.Select(term => term.Replace("*", string.Empty).Replace("?", string.Empty))
             .Where(term => term.Length > 0).ToArray();
         if (terms.Length == 0) yield break;
         limit = Math.Max(1, limit);
