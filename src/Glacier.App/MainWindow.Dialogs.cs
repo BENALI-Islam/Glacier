@@ -262,16 +262,50 @@ public sealed partial class MainWindow
         finally { _dialogOpen = false; }
     }
 
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _feedbackTimer;
+    private long _feedbackShownAt;
+
+    // Messages are transient: errors stay for 8 s, information for 3 s, and navigating clears them.
+    // A banner that never leaves the screen reads as a stuck app.
+    private void ShowFeedback(InfoBarSeverity severity, string title, string message)
+    {
+        InlineFeedback.Severity = severity;
+        InlineFeedback.Title = title;
+        InlineFeedback.Message = message;
+        AutomationProperties.SetLiveSetting(InlineFeedback, severity == InfoBarSeverity.Error
+            ? Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Assertive
+            : Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Polite);
+        InlineFeedback.IsOpen = true;
+        _feedbackShownAt = Environment.TickCount64;
+        _feedbackTimer ??= DispatcherQueue.CreateTimer();
+        _feedbackTimer.Stop();
+        _feedbackTimer.Interval = TimeSpan.FromSeconds(severity == InfoBarSeverity.Error ? 8 : 3);
+        _feedbackTimer.IsRepeating = false;
+        _feedbackTimer.Tick -= OnFeedbackTimerTick;
+        _feedbackTimer.Tick += OnFeedbackTimerTick;
+        _feedbackTimer.Start();
+    }
+
+    private void OnFeedbackTimerTick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
+    {
+        sender.Stop();
+        InlineFeedback.IsOpen = false;
+    }
+
+    private void ClearFeedback()
+    {
+        // The navigation that failed may itself report a path change; keep its message readable first.
+        if (Environment.TickCount64 - _feedbackShownAt < 1500) return;
+        _feedbackTimer?.Stop();
+        if (InlineFeedback.IsOpen) InlineFeedback.IsOpen = false;
+    }
+
     private void OnErrorOccurred(object? sender, string message)
     {
         DispatcherQueue.TryEnqueue(() =>
         {
             _logger.LogWarning("Operation failed: {Message}", message);
-            InlineFeedback.Severity = InfoBarSeverity.Error;
-            InlineFeedback.Title = "Couldn't complete that action";
-            InlineFeedback.Message = message;
-            AutomationProperties.SetLiveSetting(InlineFeedback, Microsoft.UI.Xaml.Automation.Peers.AutomationLiveSetting.Assertive);
-            InlineFeedback.IsOpen = true;
+            ShowFeedback(InfoBarSeverity.Error, "Couldn't complete that action", message);
         });
     }
 

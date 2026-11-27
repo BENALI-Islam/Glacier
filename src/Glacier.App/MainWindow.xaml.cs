@@ -307,7 +307,10 @@ public sealed partial class MainWindow : Window
             !ReferenceEquals(BrowserTabs.SelectedItem, _viewModel.CurrentTab))
             BrowserTabs.SelectedItem = _viewModel.CurrentTab;
         if (e.PropertyName is nameof(MainWindowViewModel.CurrentPath) or nameof(MainWindowViewModel.CurrentTab))
+        {
             UpdateSidebarSelection();
+            ClearFeedback();
+        }
         UpdatePresentationState();
     }
 

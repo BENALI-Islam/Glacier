@@ -54,10 +54,7 @@ public sealed partial class MainWindow
         if (_viewModel.CurrentOperation is not null) _viewModel.IsOperationPanelOpen = true;
         else
         {
-            InlineFeedback.Title = "File operations";
-            InlineFeedback.Message = "No file operations in progress.";
-            InlineFeedback.Severity = InfoBarSeverity.Informational;
-            InlineFeedback.IsOpen = true;
+            ShowFeedback(InfoBarSeverity.Informational, "File operations", "No file operations in progress.");
         }
     }
 
