@@ -21,6 +21,59 @@ public sealed class EntryViewModel : ObservableObject
     }
 
     public FsEntry Entry { get; }
+
+    // ----- thumbnails -----
+    // Set once by the app. Photos, videos and PDFs show their real preview, like Finder; everything else
+    // keeps the drawn document icon. Only items that are actually on screen are asked for a thumbnail
+    // (the binding is evaluated when a container is realised), so large folders stay cheap.
+    public static Func<string, long, Task<object?>>? ThumbnailLoader { get; set; }
+
+    private static readonly HashSet<string> ThumbnailExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".heic", ".tif", ".tiff", ".ico",
+        ".mp4", ".mov", ".mkv", ".avi", ".wmv", ".webm", ".m4v", ".pdf"
+    };
+
+    private WeakReference<object>? _thumbnail;
+    private bool _thumbnailRequested;
+
+    public bool CanHaveThumbnail => !IsDirectory && ThumbnailExtensions.Contains(Path.GetExtension(Entry.Name));
+    public bool HasThumbnail => _thumbnail is not null && _thumbnail.TryGetTarget(out _);
+    public bool ShowsDocumentIcon => !IsDirectory && !HasThumbnail;
+
+    public object? Thumbnail
+    {
+        get
+        {
+            if (_thumbnail is not null && _thumbnail.TryGetTarget(out var image)) return image;
+            RequestThumbnail();
+            return null;
+        }
+    }
+
+    private void RequestThumbnail()
+    {
+        if (_thumbnailRequested || !CanHaveThumbnail || ThumbnailLoader is not { } loader) return;
+        _thumbnailRequested = true;
+        _ = LoadThumbnailAsync(loader);
+    }
+
+    private async Task LoadThumbnailAsync(Func<string, long, Task<object?>> loader)
+    {
+        try
+        {
+            var image = await loader(FullPath, Entry.ModifiedAt?.UtcTicks ?? 0);
+            if (image is null) return;
+            _thumbnail = new WeakReference<object>(image);
+            OnPropertyChanged(nameof(Thumbnail));
+            OnPropertyChanged(nameof(HasThumbnail));
+            OnPropertyChanged(nameof(ShowsDocumentIcon));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+            or System.Runtime.InteropServices.COMException or ArgumentException or NotSupportedException) { }
+        finally { _thumbnailRequested = false; }
+    }
+
     // Numeric size for sorting; folders fill it in once their size is known.
     public long? SizeBytes { get; set; }
     public string Name => Entry.Name;

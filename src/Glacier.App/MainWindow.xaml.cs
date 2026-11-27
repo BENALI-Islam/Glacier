@@ -57,6 +57,7 @@ public sealed partial class MainWindow : Window
         _broker = broker;
         _registration = registration;
         InitializeComponent();
+        EntryViewModel.ThumbnailLoader ??= new Services.ThumbnailService().LoadAsync;
         _accessibility = Microsoft.UI.System.ThemeSettings.CreateForWindowId(AppWindow.Id);
         foreach (var list in new ListViewBase[] { FileListView, IconGridView, ColumnListView, GalleryListView })
         {

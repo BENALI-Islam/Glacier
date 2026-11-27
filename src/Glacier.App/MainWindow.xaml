@@ -5,11 +5,17 @@
   <local:IconPresentationState x:Key="IconSizing"/>
   <DataTemplate x:Key="EntryIconTemplate"><Grid Width="32" Height="32">
    <ContentControl Style="{StaticResource FolderIconStyle}" Visibility="{Binding IsDirectory, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}"/>
-   <Grid Visibility="{Binding IsDirectory, Converter={StaticResource BoolVisibility}, ConverterParameter=Invert, FallbackValue=Collapsed, TargetNullValue=Collapsed}" AutomationProperties.AccessibilityView="Raw">
-    <Path Data="M7,1 L21,1 L27,7 L27,29 Q27,31 25,31 L7,31 Q5,31 5,29 L5,3 Q5,1 7,1 Z" Fill="{ThemeResource ElevatedSurfaceBrush}" Stroke="{ThemeResource SeparatorBrush}" StrokeThickness="0.8"/>
-    <Path Data="M21,1 L21,7 L27,7" Stroke="{ThemeResource SeparatorBrush}" StrokeThickness="0.8"/>
-    <Border Width="18" Height="15" Margin="0,5,0,0" VerticalAlignment="Top" Background="{Binding FileIcon.Color}" CornerRadius="3"><FontIcon Glyph="{Binding FileIcon.Glyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="10" Foreground="White"/></Border>
-    <TextBlock Text="{Binding FileIcon.Label}" FontFamily="{StaticResource GlacierFont}" FontSize="6" FontWeight="Bold" Foreground="{ThemeResource PrimaryTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3"/>
+   <Grid Visibility="{Binding ShowsDocumentIcon, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" AutomationProperties.AccessibilityView="Raw">
+    <Path Data="M5.5,1 L21.5,1 L28.5,8 L28.5,29 Q28.5,31 26.5,31 L5.5,31 Q3.5,31 3.5,29 L3.5,3 Q3.5,1 5.5,1 Z" Fill="#0D000000"><Path.RenderTransform><TranslateTransform Y="1.7"/></Path.RenderTransform></Path>
+    <Path Data="M5.5,1 L21.5,1 L28.5,8 L28.5,29 Q28.5,31 26.5,31 L5.5,31 Q3.5,31 3.5,29 L3.5,3 Q3.5,1 5.5,1 Z" Fill="#14000000"><Path.RenderTransform><TranslateTransform Y="0.8"/></Path.RenderTransform></Path>
+    <Path Data="M5.5,1 L21.5,1 L28.5,8 L28.5,29 Q28.5,31 26.5,31 L5.5,31 Q3.5,31 3.5,29 L3.5,3 Q3.5,1 5.5,1 Z" Stroke="#30000000" StrokeThickness="0.6"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#F0F1F4" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
+    <Path Data="M21.5,1 L21.5,6 Q21.5,8 23.5,8 L28.5,8 Z" Stroke="#30000000" StrokeThickness="0.6" StrokeLineJoin="Round"><Path.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFFFFF" Offset="0"/><GradientStop Color="#D5D8DE" Offset="1"/></LinearGradientBrush></Path.Fill></Path>
+    <FontIcon Glyph="{Binding FileIcon.Glyph}" FontFamily="{StaticResource SystemIconFont}" FontSize="9" Foreground="{Binding FileIcon.Color}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,8.5,0,0"/>
+    <TextBlock Text="{Binding FileIcon.Label}" FontFamily="{StaticResource GlacierFont}" FontSize="5.4" FontWeight="SemiBold" CharacterSpacing="70" Foreground="{Binding FileIcon.Color}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3.6"/>
+   </Grid>
+   <Grid Visibility="{Binding HasThumbnail, Converter={StaticResource BoolVisibility}, FallbackValue=Collapsed, TargetNullValue=Collapsed}" AutomationProperties.AccessibilityView="Raw">
+    <Border Width="28" Height="28" CornerRadius="3" Background="#12000000" Margin="0,1.8,0,0"/>
+    <Border Width="28" Height="28" CornerRadius="3" Background="#FFFFFF" BorderBrush="#33000000" BorderThickness="0.6"><Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="1"/></Border>
    </Grid>
   </Grid></DataTemplate>
   <Style x:Key="SidebarButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietButtonStyle}"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="MinHeight" Value="30"/><Setter Property="Padding" Value="10,4"/></Style>

@@ -1141,6 +1141,7 @@
                 <ControlTemplate TargetType="ContentControl">
                     <Viewbox Stretch="Uniform">
                         <Grid Width="32" Height="27">
+                            <Path Data="M2.4,8 L29.6,8 C30.9,8 32,9.1 32,10.4 L32,23.7 C32,25.1 30.9,26.2 29.5,26.2 L2.5,26.2 C1.1,26.2 0,25.1 0,23.7 L0,10.4 C0,9.1 1.1,8 2.4,8 Z" Fill="#26000000"><Path.RenderTransform><TranslateTransform Y="1.3"/></Path.RenderTransform></Path>
                             <Path Data="M2,4 L10,4 C11,4 11.7,4.4 12.3,5.1 L14.1,7.1 L29.5,7.1 C30.9,7.1 32,8.2 32,9.6 L32,23.8 C32,25.2 30.9,26.3 29.5,26.3 L2.5,26.3 C1.1,26.3 0,25.2 0,23.8 L0,6.5 C0,5.1 0.9,4 2,4 Z" Fill="{ThemeResource FolderTopBrush}" />
                             <Path Data="M2.4,8 L29.6,8 C30.9,8 32,9.1 32,10.4 L32,23.7 C32,25.1 30.9,26.2 29.5,26.2 L2.5,26.2 C1.1,26.2 0,25.1 0,23.7 L0,10.4 C0,9.1 1.1,8 2.4,8 Z" Fill="{ThemeResource FolderArtworkBrush}"/>
                             <Path Data="M2,9 L30,9" Stroke="#2EFFFFFF" StrokeThickness="0.8" />
