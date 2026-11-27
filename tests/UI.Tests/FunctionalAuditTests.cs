@@ -349,7 +349,7 @@ public sealed class FunctionalAuditTests
             Thread.Sleep(500);
             Assert.NotEqual(bySize, order());
             Invoke("SortHeaderName");
-        });
+        }, 3000); // includes three deliberate half-second pauses
         Check("Views", "Sort by menu (Actions) offers name, date, size, kind", () =>
         {
             Invoke("ActionsMenu");
